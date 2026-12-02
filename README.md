@@ -1,4 +1,4 @@
-# eQuantDB — Community Edition
+# eQuantDB - Community Edition
 
 A browser-based trading journal with performance analytics, trading accounts, trade notes, screenshots, sample data and spreadsheet imports.
 
