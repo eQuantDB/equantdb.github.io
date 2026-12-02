@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <meta content="width=device-width,initial-scale=1" name="viewport"/>
+        <link rel="icon" type="image/png" href="logo.png">
+        <title>
+            eQuantDB
+        </title>
+        <link href="style.css?v=layout-toggle-1" rel="stylesheet"/>
+    </head>
+    <body>
+        <div id="journal-loader" role="status" aria-label="Loading journal">
+            <div class="loading-candles" aria-hidden="true">
+                <i style="--i:0;--y:22px;--h:32px;--b:17px"></i>
+                <i style="--i:1;--y:12px;--h:35px;--b:21px"></i>
+                <i class="bear" style="--i:2;--y:19px;--h:28px;--b:14px"></i>
+                <i style="--i:3;--y:5px;--h:36px;--b:23px"></i>
+                <i style="--i:4;--y:0px;--h:29px;--b:17px"></i>
+            </div>
+        </div>
+
+        <div id="app" hidden>
+            <header class="journal-header">
+                <div class="header-balance">
+                    <button class="balance-total" onclick="settings('Trading Accounts')" title="All trading accounts · USD" aria-label="Account balance in USD"><strong id="header-total">$0.00</strong></button>
+                    <div class="balance-part"><small>Net Deposits</small><span id="header-cash">$0.00</span></div>
+                    <div class="balance-part"><small>Realised P&amp;L</small><span id="header-pnl">$0.00</span></div>
+                </div>
+                <nav>
+                    <button data-page="Dashboard" onclick="page('Dashboard')">Dashboard</button>
+                    <button data-page="Trades" onclick="page('Trades')">Trades</button>
+                </nav>
+                <div class="header-tools">
+                    <button id="privacy-eye" class="header-icon" onclick="toggleBalance()" aria-label="Hide balance"></button>
+                    <button class="header-icon" onclick="settings()" aria-label="Settings" title="Settings">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                    <button id="header-avatar" class="header-avatar" onclick="settings('Local Profile')" aria-label="Profile"></button>
+                </div>
+                <span hidden id="sync"></span>
+            </header>
+            <main id="main">
+            </main>
+        </div>
+        <dialog id="modal">
+        </dialog>
+        <script src="app.js?v=layout-toggle-1">
+        </script>
+        <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+        <script src="import.js?v=pnl-5"></script>
+        <script src="local.js"></script>
+    </body>
+</html>
