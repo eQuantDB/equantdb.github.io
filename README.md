@@ -1,4 +1,7 @@
-# eQuantDB - Community Edition
+<h1>
+  <img src="./logo.png" alt="eQuantDB Logo" width="45" align="left">
+  eQuantDB - Community Edition
+</h1>
 
 A browser-based trading journal with performance analytics, trading accounts, trade notes, screenshots, sample data and spreadsheet imports.
 
