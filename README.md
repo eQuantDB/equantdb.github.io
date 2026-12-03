@@ -24,6 +24,16 @@ Journal records, screenshots and preferences are stored in IndexedDB in your bro
 
 The application loads Chart.js from jsDelivr for Performance charts, SheetJS from jsDelivr for spreadsheet imports, symbol images from TradingView and historical currency conversion rates from Frankfurter. These services may receive ordinary network metadata and the requested symbols or currency/date parameters. They are not journal storage services. Internet access is needed for those resources; exchange-rate estimates may be used when rates are unavailable.
 
+## Credits & Attributions
+
+The eQuantDB logo incorporates a pie chart icon created by Magnific and obtained from Flaticon.
+
+[Trend icons created by Magnific - Flaticon](https://www.flaticon.com/free-icons/trend)
+
+[Original icon](https://www.flaticon.com/free-icon/pie-chart_5038440) · [Flaticon Terms of Use](https://www.flaticon.com/legal)
+
+The third-party icon remains subject to its original licence and is excluded from any software licence applied to this project. No ownership of the original icon is claimed.
+
 ## Licence
 
 MIT for original project code, subject to any applicable upstream licences. Third-party libraries, logos and trademarks remain subject to their respective terms. SheetJS Community Edition is Apache-2.0 licensed. Before publishing, verify rights to any upstream code and included artwork.
