@@ -7,19 +7,21 @@
         <title>
             eQuantDB
         </title>
-        <link href="style.css?v=layout-toggle-1" rel="stylesheet"/>
+        <script>
+            try {
+                document.documentElement.dataset.startTheme = localStorage.getItem('equantdb-theme') === 'light' ? 'light' : 'dark';
+            } catch {}
+        </script>
+        <link href="style.css?v=autofit-1" rel="stylesheet"/>
     </head>
     <body>
-        <div id="journal-loader" role="status" aria-label="Loading journal">
-            <div class="loading-candles" aria-hidden="true">
-                <i style="--i:0;--y:22px;--h:32px;--b:17px"></i>
-                <i style="--i:1;--y:12px;--h:35px;--b:21px"></i>
-                <i class="bear" style="--i:2;--y:19px;--h:28px;--b:14px"></i>
-                <i style="--i:3;--y:5px;--h:36px;--b:23px"></i>
-                <i style="--i:4;--y:0px;--h:29px;--b:17px"></i>
-            </div>
-        </div>
-
+        <script>
+            try {
+                const theme = localStorage.getItem('equantdb-theme') === 'light' ? 'light' : 'dark';
+                document.body.classList.toggle('light', theme === 'light');
+                document.documentElement.style.colorScheme = theme;
+            } catch {}
+        </script>
         <div id="app" hidden>
             <header class="journal-header">
                 <div class="header-balance">
@@ -30,6 +32,7 @@
                 <nav>
                     <button data-page="Dashboard" onclick="page('Dashboard')">Dashboard</button>
                     <button data-page="Trades" onclick="page('Trades')">Trades</button>
+                    <button data-page="Performance" onclick="page('Performance')">Performance</button>
                 </nav>
                 <div class="header-tools">
                     <button id="privacy-eye" class="header-icon" onclick="toggleBalance()" aria-label="Hide balance"></button>
@@ -45,13 +48,16 @@
             </header>
             <main id="main">
             </main>
+            <footer class="journal-footer">&copy; <span id="copyright-year">2026</span> eQuantDB. All rights reserved.</footer>
+            <script>document.getElementById("copyright-year").textContent = new Date().getFullYear();</script>
         </div>
         <dialog id="modal">
         </dialog>
-        <script src="app.js?v=layout-toggle-1">
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+        <script src="app.js?v=autofit-1">
         </script>
         <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-        <script src="import.js?v=pnl-5"></script>
-        <script src="local.js"></script>
+        <script src="import.js?v=autofit-1"></script>
+        <script src="local.js?v=community-2"></script>
     </body>
 </html>

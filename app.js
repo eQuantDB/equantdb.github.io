@@ -17,6 +17,9 @@ const uid = () => {
     const h = Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 };
+const cents = n => Math.sign(n) * Math.round((Math.abs(n) + Number.EPSILON * Math.max(1, Math.abs(n))) * 100);
+const roundMoney = n => cents(n) / 100;
+const sumMoney = values => values.reduce((s, n) => s + cents(Number(n)), 0) / 100;
 const money = n => Number(n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 const num = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 6 });
 const local = () => {
@@ -25,6 +28,7 @@ const local = () => {
 };
 const dateKey = d => {
     let x = new Date(d);
+    if (!Number.isFinite(+x)) return '';
     return new Date(x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 let data;
@@ -103,10 +107,11 @@ function calc(t) {
     const fees = t.fills.reduce((s, f) => s + Number(f.fee || 0), 0);
     const charges = Number(t.additionalCharges || 0);
     const gross = ex.reduce((s, f) => s + (f.price - entry) * f.qty * t.multiplier * (t.side === 'Buy' ? 1 : -1) * usdRate(t, f), 0);
-    const open = q - out > 1e-9;
+    const open = q - out > Math.max(1e-12, q * 1e-10);
+    const estimated = !(!open && t.pnlOverride != null && Number.isFinite(Number(t.pnlOverride))) && ex.some(f => quoteCurrency(t.symbol) !== 'USD' && fxPair(t.symbol)?.[0] !== 'USD' && !(Number(f.usdRate) > 0 && f.rateCurrency === quoteCurrency(t.symbol) && f.rateDay === f.at.slice(0, 10)));
     const override = !open && t.pnlOverride != null && Number.isFinite(Number(t.pnlOverride));
     const pnl = (override ? Number(t.pnlOverride) : gross - fees) - charges;
-    return { q, entry, out, exit, gross, pnl: Math.round((pnl + Number.EPSILON) * 100) / 100, open, remaining: Math.max(0, q - out), closed: ex.at(-1)?.at };
+    return { q, entry, out, exit, gross, fees, estimated, pnl: roundMoney(pnl), open, remaining: Math.max(0, q - out), closed: open ? undefined : ex.at(-1)?.at };
 }
 function pnlFields(t = {}) { return field('Additional Charges (USD)', 'additionalCharges', 'number', t.additionalCharges ?? 0, 'min="0" step="any"') + `<details class="pnl-options"><summary>Manual P&L override (optional)</summary>${field('P&L before additional charges (USD)', 'pnlOverride', 'number', t.pnlOverride ?? '', 'step="any" placeholder="Automatic"')}<small>Leave blank for automatic calculation. Enter broker net P&L before additional charges.</small></details>`; }
 function ratingField(t) { return `<fieldset class="rating-field"><legend>Trade rating</legend><div class="rating-stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" aria-label="${n} stars" aria-pressed="${n === t.rating}" class="${n <= (t.rating || 0) ? 'rated' : ''}" onclick="setRating(${n})">★</button>`).join('')}<button type="button" class="rating-clear" onclick="setRating(0)">Clear</button></div><input type="hidden" name="rating" value="${Number(t.rating) || 0}"></fieldset>`; }
@@ -115,7 +120,11 @@ function accentColour(value) {
     return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : '#4da3ff';
 }
 function applyAppearance() {
-    document.body.classList.toggle('light', data.preferences.theme === 'light');
+    const theme = data.preferences.theme === 'light' ? 'light' : 'dark';
+    document.body.classList.toggle('light', theme === 'light');
+    document.documentElement.style.colorScheme = theme;
+    document.documentElement.dataset.startTheme = theme;
+    try { localStorage.setItem('equantdb-theme', theme); } catch {}
     document.body.style.setProperty('--accent', accentColour(data.preferences.accent));
 }
 function page(p) {
@@ -139,6 +148,7 @@ function page(p) {
         dashboard(m);
     if (p === 'Trades')
         trades(m);
+    if (p === 'Performance') performance(m);
     const table = m.querySelector('.trade-table');
     if (table)
         table.scrollLeft = tableScroll;
@@ -307,7 +317,7 @@ function expectancyChart(trades) {
     const rows = trades.map((trade, i) => {
         const recent = trades.slice(Math.max(0, i - 19), i + 1);
         const wins = recent.filter(t => t.pnl > 0), losses = recent.filter(t => t.pnl < 0);
-        const sum = list => list.reduce((n, t) => n + t.pnl, 0);
+        const sum = list => sumMoney(list.map(t => t.pnl));
         return { trade, count: recent.length, rolling: sum(recent) / recent.length,
             winRate: wins.length / recent.length, avgWin: wins.length ? sum(wins) / wins.length : null,
             avgLoss: losses.length ? sum(losses) / losses.length : null };
@@ -340,18 +350,25 @@ function dashboard(m) {
     const c = calculated.filter(t => !t.open && Number.isFinite(t.pnl) && Number.isFinite(+new Date(t.closed)) && +new Date(t.closed) <= +now).sort((a, b) => new Date(a.closed) - new Date(b.closed));
     let w = c.filter(t => t.pnl > 0);
     let l = c.filter(t => t.pnl < 0);
-    let sum = a => a.reduce((s, t) => s + t.pnl, 0);
+    let sum = a => sumMoney(a.map(t => t.pnl));
     let net = Math.round(sum(c) * 100) / 100;
     let cum = [];
     let total = 0;
     const winChange = winRateChange(c);
     c.forEach(t => {
-        total = Math.round((total + t.pnl) * 100) / 100;
+        total = sumMoney([total, t.pnl]);
         cum.push(total);
     });
-    m.innerHTML = `<div class="top"><div><h1>Dashboard</h1>${dashboardQuote()}</div></div><div class="metrics">${metricCard('Net P&L', money(net), `${c.length} closed · ${calculated.filter(t => t.open).length} open`, '', net > 0 ? 'positive' : net < 0 ? 'negative' : '', null, weeklyPnlBadge(weeklyPnlChange(c)))}${metricCard('Win Rate', c.length ? (100 * w.length / c.length).toFixed(1) + '%' : '—', `${w.length}W · ${c.length - w.length - l.length}BE · ${l.length}L`, ring(w.length, l.length, c.length - w.length - l.length), '', winChange)}${metricCard('Profit Factor', l.length ? (sum(w) / -sum(l)).toFixed(2) : w.length ? '∞' : '—', 'Profit ÷ loss', ring(sum(w), -sum(l)), '')}${metricCard('Average Win / Loss', w.length && l.length ? (sum(w) / w.length / (-sum(l) / l.length)).toFixed(2) + '×' : '—', `${w.length ? money(sum(w) / w.length) : '—'} / ${l.length ? money(sum(l) / l.length) : '—'}`, comparison(w.length ? sum(w) / w.length : 0, l.length ? -sum(l) / l.length : 0), '', null, '', averageBreakdown(w.length ? sum(w) / w.length : null, l.length ? sum(l) / l.length : null))}</div><div class="charts matched-performance-charts"><section class="panel"><h2>Cumulative Performance</h2>${chart(cum, c, "cumulative")}</section><section class="panel expectancy-panel"><h2>Trading Expectancy</h2><div class="expectancy-content">${expectancyChart(c)}</div></section></div>${renderCalendar(c)}`;
+    m.innerHTML = `<div class="top"><div><h1>Dashboard</h1>${dashboardQuote()}${calculated.some(t => t.estimated) ? '<p>Some P&L values use indicative currency conversion rates. Verify against broker statements.</p>' : ''}</div></div><div class="metrics">${metricCard('Net P&L', money(net), `${c.length} closed · ${calculated.filter(t => t.open).length} open`, '', net > 0 ? 'positive' : net < 0 ? 'negative' : '', null, weeklyPnlBadge(weeklyPnlChange(c)))}${metricCard('Win Rate', c.length ? (100 * w.length / c.length).toFixed(1) + '%' : '—', `${w.length}W · ${c.length - w.length - l.length}BE · ${l.length}L`, ring(w.length, l.length, c.length - w.length - l.length), '', winChange)}${metricCard('Profit Factor', l.length ? (sum(w) / -sum(l)).toFixed(2) : w.length ? '∞' : '—', 'Profit ÷ loss', ring(sum(w), -sum(l)), '')}${metricCard('Average Win / Loss', w.length && l.length ? (sum(w) / w.length / (-sum(l) / l.length)).toFixed(2) + '×' : '—', `${w.length ? money(sum(w) / w.length) : '—'} / ${l.length ? money(sum(l) / l.length) : '—'}`, comparison(w.length ? sum(w) / w.length : 0, l.length ? -sum(l) / l.length : 0), '', null, '', averageBreakdown(w.length ? sum(w) / w.length : null, l.length ? sum(l) / l.length : null))}</div><div class="charts matched-performance-charts"><section class="panel"><h2>Cumulative Performance</h2>${chart(cum, c, "cumulative")}</section><section class="panel expectancy-panel"><h2>Trading Expectancy</h2><div class="expectancy-content">${expectancyChart(c)}</div></section></div>${renderCalendar(c)}`;
     bindPerformanceCharts(m);
 
+}
+function closedResults() {
+    return data.trades.map(t => ({ ...calc(t), symbol: t.symbol, account: t.account, side: t.side, strategy: t.strategy || 'Unspecified' })).filter(t => !t.open && Number.isFinite(t.pnl) && Number.isFinite(+new Date(t.closed)) && +new Date(t.closed) <= Date.now()).sort((a,b) => new Date(a.closed) - new Date(b.closed));
+}
+function recentTrades() {
+    const items = [...data.trades].sort((a,b) => new Date(b.fills[0].at)-new Date(a.fills[0].at)).slice(0,5);
+    return items.length ? `<div class="scroll"><table><thead><tr><th>Trade</th><th>Opened</th><th>Side</th><th>P&L</th></tr></thead><tbody>${items.map(t => { const c=calc(t); return `<tr><td>${tableSymbol(t.symbol)}</td><td>${esc(new Date(t.fills[0].at).toLocaleDateString('en-GB'))}</td><td>${t.side === 'Buy' ? 'Long' : 'Short'}</td><td>${c.open ? 'Open' : money(c.pnl)}</td></tr>`; }).join('')}</tbody></table></div><button onclick="page('Trades')">View trades</button>` : '<p>No trades yet.</p>';
 }
 // Calendar: realised results by closing date, with opening-day activity.
 function renderCalendar(closedTrades) {
@@ -365,11 +382,11 @@ function renderCalendar(closedTrades) {
         const closed = closedTrades.filter(t => dateKey(t.closed) === key);
         const count = data.trades.filter(t => dateKey(t.fills[0].at) === key || (!calc(t).open && dateKey(calc(t).closed) === key)).length;
         return {
-            key, day: i + 1, count, closed: closed.length, pnl: closed.reduce((sum, t) => sum + t.pnl, 0), wins: closed.filter(t => t.pnl > 0).length
+            key, day: i + 1, count, closed: closed.length, pnl: sumMoney(closed.map(t => t.pnl)), wins: closed.filter(t => t.pnl > 0).length
         };
     });
     const active = results.filter(d => d.closed);
-    const net = active.reduce((sum, d) => sum + d.pnl, 0);
+    const net = sumMoney(active.map(d => d.pnl));
     const best = active.reduce((a, b) => !a || b.pnl > a.pnl ? b : a, null);
     const worst = active.reduce((a, b) => !a || b.pnl < a.pnl ? b : a, null);
     const total = active.reduce((sum, d) => sum + d.closed, 0);
@@ -395,7 +412,7 @@ function renderCalendar(closedTrades) {
                     ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Week P&L'].map(d => `<small class="calendar-weekday">${d}</small>`).join('')}
                     ${Array.from({ length: Math.ceil((offset + days) / 7) }, (_, week) => {
         const cells = Array.from({ length: 7 }, (_, weekday) => results[week * 7 + weekday - offset]);
-        const weekNet = cells.reduce((sum, d) => sum + (d?.pnl || 0), 0);
+        const weekNet = sumMoney(cells.map(d => d?.pnl || 0));
         const weekCount = cells.reduce((sum, d) => sum + (d?.closed || 0), 0);
         return cells.map(d => d ? `
                             <button class="day ${d.pnl > 0 ? 'day-win' : d.pnl < 0 ? 'day-loss' : ''}" onclick="selectDay('${d.key}')" aria-label="View trades for ${d.key}">
@@ -463,7 +480,7 @@ function clearDay() {
     page('Trades');
 }
 function trades(m) {
-    m.innerHTML = `<div class="top"><div><h1>Trades</h1><p><span id="tradecount"></span></p></div><button class="primary" onclick="addTrade()">+ Add trade</button></div>${selectedDay ? `<div class="date-filter">Trading day: ${esc(selectedDay)} <button onclick="clearDay()">Clear date ×</button></div>` : ''}<div class="tabs trade-filters"><div class="trade-extremes" id="trade-extremes"></div><select id="filter" onchange="rows()"><option>All statuses</option><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select><select id="sidefilter" onchange="rows()"><option>Both sides</option><option>Long</option><option>Short</option></select><input id="symbolfilter" placeholder="Filter symbol" oninput="rows()"></div><div class="panel scroll trade-table"><table><thead><tr>${['Trade', 'Opened', 'Side', 'Status', 'Quantity', 'Entry', 'Exit', 'P&L'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>`;
+    m.innerHTML = `<div class="top"><div><h1>Trades</h1><p><span id="tradecount"></span></p></div><button class="primary" onclick="addTrade()">+ Add trade</button></div>${selectedDay ? `<div class="date-filter">Trading day: ${esc(selectedDay)} <button onclick="clearDay()">Clear date ×</button></div>` : ''}<div class="tabs trade-filters"><div class="trade-extremes" id="trade-extremes"></div><select id="filter" onchange="rows()"><option>All statuses</option><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select><select id="sidefilter" onchange="rows()"><option>Both sides</option><option>Long</option><option>Short</option></select><input id="symbolfilter" placeholder="Filter symbol" oninput="rows()"></div><div class="panel scroll trade-table"><table><thead><tr>${['Trade', 'Opened', 'Side', 'Status', 'Quantity', 'Entry', 'Exit', 'Duration', 'Commission', 'P&L'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>`;
     $('filter').value = filters.status;
     $('sidefilter').value = filters.side;
     $('symbolfilter').value = filters.symbol;
@@ -492,8 +509,8 @@ function rows() {
         if (!c.open && c.pnl < 0 && (!worst || c.pnl < worst.pnl)) {
             worst = { symbol: t.symbol, pnl: c.pnl };
         }
-        return `<tr class="clickable-trade" tabindex="0" aria-label="Open ${esc(t.symbol)} trade details" onclick="tradeDetail('${t.id}')" onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();tradeDetail('${t.id}')}"><td><span class="trade-link">${pairLogo(t.symbol)}<span class="trade-symbol-info"><span class="trade-symbol-name">${esc(t.symbol)}</span><span class="trade-account-meta">${tradeAccountTypeLabel(t.account)}${t.sample === true ? ' <small class="sample-tag">Sample</small>' : ''}</span></span></span></td><td>${new Date(t.fills[0].at).toLocaleString('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).replace(',', '&nbsp;&nbsp;')}</td><td><span class="tag ${side === 'Long' ? 'long' : 'negative'}">${side.toUpperCase()}</span></td><td><span class="tag ${s === 'Win' ? 'positive' : s === 'Loss' ? 'negative' : ''}">${s.toUpperCase()}</span> ${c.open ? `<button onclick="event.stopPropagation();closeTrade('${t.id}')">Close</button>` : ''}</td><td>${num(c.q)}</td><td>${num(c.entry)}</td><td>${c.exit === null ? '—' : num(c.exit)}</td><td class="${c.pnl >= 0 ? 'positive' : 'negative'}">${c.open && !c.out ? '—' : money(c.pnl)}</td></tr>`;
-    }).join('') || '<tr><td colspan="8">No trades found.</td></tr>';
+        return `<tr class="clickable-trade" tabindex="0" aria-label="Open ${esc(t.symbol)} trade details" onclick="tradeDetail('${t.id}')" onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();tradeDetail('${t.id}')}"><td><span class="trade-link">${pairLogo(t.symbol)}<span class="trade-symbol-info"><span class="trade-symbol-name">${esc(t.symbol)}</span><span class="trade-account-meta">${tradeAccountTypeLabel(t.account)}${t.sample === true ? ' <small class="sample-tag">Sample</small>' : ''}</span></span></span></td><td>${new Date(t.fills[0].at).toLocaleString('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).replace(',', '&nbsp;&nbsp;')}</td><td><span class="tag ${side === 'Long' ? 'long' : 'negative'}">${side.toUpperCase()}</span></td><td><span class="tag ${s === 'Win' ? 'positive' : s === 'Loss' ? 'negative' : ''}">${s.toUpperCase()}</span> ${c.open ? `<button onclick="event.stopPropagation();closeTrade('${t.id}')">Close</button>` : ''}</td><td>${num(c.q)}</td><td>${num(c.entry)}</td><td>${c.exit === null ? '—' : num(c.exit)}</td><td class="trade-duration">${tradeDuration(t, c)}</td><td class="trade-commission">${money(c.fees)}</td><td class="${c.pnl >= 0 ? 'positive' : 'negative'}">${c.open && !c.out ? '—' : money(c.pnl)}</td></tr>`;
+    }).join('') || '<tr><td colspan="10">No trades found.</td></tr>';
     $('trade-extremes').innerHTML = [
         ['Best Trade', best, 'positive'],
         ['Worst Trade', worst, 'negative']
@@ -574,11 +591,11 @@ function addTrade() {
         settings('Trading Accounts');
         return;
     }
-    modal('Add trade', `<p>Log a fill into your journal — the round trip is derived for you.</p><form><label>Account<select name="account">${data.settings.accounts.map(a => `<option>${esc(a)}</option>`).join('')}</select></label>${field('Symbol', 'symbol', 'text', '', 'required placeholder="XAUUSD"')}<label>Side<select name="side"><option>Buy</option><option>Sell</option></select></label>${fillFields()}${field('Take profit (TP)', 'tp', 'number', '', 'min="0.00000001" step="any"')}${field('Stop loss (SL)', 'sl', 'number', '', 'min="0.00000001" step="any"')}${field('Initial risk in USD (optional)', 'risk', 'number', '', 'min="0" step="any"')}${field('Additional Charges (USD)', 'additionalCharges', 'number', 0, 'min="0" step="any"')}${actions('Add trade')}</form>`, async (f) => {
+    modal('Add trade', `<p>Log a fill into your journal — the round trip is derived for you.</p><form><label>Account<select name="account">${data.settings.accounts.map(a => `<option>${esc(a)}</option>`).join('')}</select></label>${field('Symbol', 'symbol', 'text', '', 'required placeholder="XAUUSD"')}<label>Side<select name="side"><option>Buy</option><option>Sell</option></select></label>${fillFields()}${field('Take profit (TP)', 'tp', 'number', '', 'min="0.00000001" step="any"')}${field('Stop loss (SL)', 'sl', 'number', '', 'min="0.00000001" step="any"')}${field('Initial risk in USD (optional)', 'risk', 'number', '', 'min="0" step="any"')}${field('Additional Charges (USD)', 'additionalCharges', 'number', 0, 'min="0" step="any"')}${field('Strategy / setup (optional)', 'strategy', 'text', '', 'maxlength="120" placeholder="e.g. Breakout and retest"')}${actions('Add trade')}</form>`, async (f) => {
         if (!f.symbol.trim())
             throw Error('Enter a symbol.');
         if (await change(d => d.trades.push({
-            id: uid(), account: f.account, symbol: f.symbol.trim().toUpperCase(), side: f.side, multiplier: contractSize(f.symbol), risk: +f.risk, tp: f.tp ? +f.tp : null, sl: f.sl ? +f.sl : null, additionalCharges: +f.additionalCharges || 0, fills: [fill(f)]
+            id: uid(), account: f.account, symbol: f.symbol.trim().toUpperCase(), side: f.side, multiplier: contractSize(f.symbol), risk: +f.risk, tp: f.tp ? +f.tp : null, sl: f.sl ? +f.sl : null, additionalCharges: +f.additionalCharges || 0, strategy: f.strategy.trim(), fills: [fill(f)]
         })))
             $('modal').close();
     });
@@ -610,7 +627,7 @@ function settings(tab = 'Trading Accounts') {
     if (tab === tabs[2])
         body = `<form><label>Theme<select name="theme"><option value="dark">Dark</option><option value="light" ${data.preferences.theme === 'light' ? 'selected' : ''}>Light</option></select></label><label>Accent colour<input id="accent-picker" name="accent" type="color" value="${accentColour(data.preferences.accent)}"></label><div class="accent-presets" aria-label="Accent colour presets">${['#4da3ff', '#8b5cf6', '#ec4899', '#f59e0b', '#14b8a6', '#6366f1', '#ef4444'].map(colour => `<button type="button" class="accent-swatch" style="--swatch:${colour}" aria-label="Choose ${colour}" title="${colour}" onclick="$('accent-picker').value='${colour}'"></button>`).join('')}<button type="button" onclick="$('accent-picker').value='#4da3ff'">Reset</button></div><small>Accent colours do not change profit and loss colours.</small><label>Dashboard Quote<textarea name="dashboardQuote" rows="3" maxlength="300" placeholder="Enter your custom quote">${esc(data.preferences.dashboardQuote ?? defaultDashboardQuote)}</textarea></label><small>Leave blank to hide the quote.</small>${actions('Apply')}</form>`;
     if (tab === tabs[3])
-        body = `<p>Journal data is saved in this browser on this device. Export JSON backups regularly; clearing site data can erase your journal.</p>
+        body = `<p>Journal data is saved in this browser. Export backups regularly.</p>
     <section class="export-section">
         <h3>Export Data</h3>
         <p>Download a complete backup or spreadsheet-ready records.</p>
@@ -678,9 +695,9 @@ function changeAccountType(i) {
 }
 function accountCard(a, i) {
     let flows = (data.settings.cashflows || []).filter(f => f.account === a);
-    let deposits = flows.filter(f => f.type === 'Deposit').reduce((s, f) => s + f.amount, 0);
-    let withdrawals = flows.filter(f => f.type === 'Withdrawal').reduce((s, f) => s + f.amount, 0);
-    let pnl = data.trades.filter(t => t.account === a).map(calc).reduce((s, c) => s + c.pnl, 0);
+    let deposits = sumMoney(flows.filter(f => f.type === 'Deposit').map(f => f.amount));
+    let withdrawals = sumMoney(flows.filter(f => f.type === 'Withdrawal').map(f => f.amount));
+    let pnl = sumMoney(data.trades.filter(t => t.account === a).map(t => calc(t).pnl));
     return `<section class="account-card"><div class="top"><div><div class="account-name-row"><small>${esc(a)}</small>${accountTypeLabel(a)}${data.settings.sampleAccount === a ? '<small class="sample-tag">Sample</small>' : ''}</div><h2>${money(deposits - withdrawals + pnl)}</h2></div><div class="account-card-actions"><button type="button" class="transaction-button" onclick="changeAccountType(${i})">Change Type</button><button type="button" class="transaction-button" onclick="cashflow(${i})"><span aria-hidden="true">+</span> Transaction</button><button type="button" class="transaction-button delete-trading-account" onclick="deleteTradingAccount(${i})">Delete Account</button></div></div><div class="account-stats"><span>Deposits <b>${money(deposits)}</b></span><span>Withdrawals <b>${money(withdrawals)}</b></span><span>Trading P&L <b>${money(pnl)}</b></span></div>${flows.slice().reverse().map(f => `<div class="cash-row"><span>${esc(f.type)}${f.sample ? ' · Sample' : ''} · ${esc(f.date)}</span><span>${money(f.amount)} <button type="button" onclick="editFlow(${data.settings.cashflows.indexOf(f)})">Edit</button> <button type="button" aria-label="Delete transaction" onclick="removeFlowAt(${data.settings.cashflows.indexOf(f)})">×</button></span></div>`).join('')}</section>`;
 }
 async function deleteTradingAccount(i) {
@@ -691,7 +708,7 @@ async function deleteTradingAccount(i) {
         return;
     const trades = data.trades.filter(t => t.account === account).length;
     const transactions = (data.settings.cashflows || []).filter(f => f.account === account).length;
-    if (!confirm(`Permanently delete trading account "${account}"?\n\nThis removes ${trades} trade(s), including their notes and screenshots, and ${transactions} transaction(s). Other accounts and your local profile will not be affected.\n\nThis cannot be undone.`))
+    if (!confirm(`Permanently delete trading account "${account}"?\n\nThis removes ${trades} trade(s), including their notes and screenshots, and ${transactions} transaction(s). Other accounts and your eQuantDB profile will not be affected.\n\nThis cannot be undone.`))
         return;
     if (await change(d => {
         d.settings.accounts = d.settings.accounts.filter(a => a !== account);
@@ -753,10 +770,11 @@ function tradeDuration(t, c = calc(t)) {
 function tradeDetail(id) {
     let t = data.trades.find(t => t.id === id);
     let c = calc(t);
-    modal(esc(t.symbol) + ' · Trade details', `<div class="account-stats"><span>Side <b>${t.side === 'Buy' ? 'Long' : 'Short'}</b></span><span>Entry <b>${num(c.entry)}</b></span><span>Exit <b>${c.exit == null ? '—' : num(c.exit)}</b></span><span>Duration <b>${tradeDuration(t, c)}</b></span><span>P&L <b>${money(c.pnl)}</b></span><span>TP <b>${t.tp == null ? '—' : num(t.tp)}</b></span><span>SL <b>${t.sl == null ? '—' : num(t.sl)}</b></span></div><div class="detail-actions"><button onclick="editTrade('${id}')">Edit trade</button><button class="negative" onclick="deleteTrade('${id}')">Delete trade</button></div><form><label>Trade notes<textarea name="notes" placeholder="Setup, reasoning, execution and lessons learned…">${esc(t.notes || '')}</textarea></label><label>Screenshots<input id="shots" type="file" accept="image/png,image/jpeg,image/webp" multiple></label><small>PNG, JPEG or WebP. Images are compressed before cloud storage.</small><div class="shots">${(t.screenshots || []).map((x, i) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x) ? `<figure><img src="${x}" alt="Trade screenshot ${i + 1}" onclick="previewShot('${id}',${i})"><button type="button" onclick="removeShot('${id}',${i})">Remove</button></figure>` : '').join('')}</div>${actions('Save trade details')}</form>`, async (f) => {
+    modal(esc(t.symbol) + ' · Trade details', `<div class="account-stats"><span>Side <b>${t.side === 'Buy' ? 'Long' : 'Short'}</b></span><span>Entry <b>${num(c.entry)}</b></span><span>Exit <b>${c.exit == null ? '—' : num(c.exit)}</b></span><span>Duration <b>${tradeDuration(t, c)}</b></span><span>P&L <b>${money(c.pnl)}</b></span><span>TP <b>${t.tp == null ? '—' : num(t.tp)}</b></span><span>SL <b>${t.sl == null ? '—' : num(t.sl)}</b></span></div><div class="detail-actions"><button onclick="editTrade('${id}')">Edit trade</button><button class="negative" onclick="deleteTrade('${id}')">Delete trade</button></div><form>${field('Strategy / setup (optional)', 'strategy', 'text', t.strategy || '', 'maxlength="120" placeholder="e.g. Breakout and retest"')}<label>Trade notes<textarea name="notes" placeholder="Reasoning, execution and lessons learned…">${esc(t.notes || '')}</textarea></label><label>Screenshots<input id="shots" type="file" accept="image/png,image/jpeg,image/webp" multiple></label><small>PNG, JPEG or WebP. Images are compressed before cloud storage.</small><div class="shots">${(t.screenshots || []).map((x, i) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x) ? `<figure><img src="${x}" alt="Trade screenshot ${i + 1}" onclick="previewShot('${id}',${i})"><button type="button" onclick="removeShot('${id}',${i})">Remove</button></figure>` : '').join('')}</div>${actions('Save trade details')}</form>`, async (f) => {
         let images = await Promise.all([...$('shots').files].map(readShot));
         if (await change(d => {
             let x = d.trades.find(t => t.id === id);
+            x.strategy = f.strategy.trim();
             x.notes = f.notes;
             x.screenshots = [...(x.screenshots || []), ...images];
         }))
@@ -813,7 +831,7 @@ async function reload() {
         return;
     try {
         busy = true;
-        await loadLocal();
+        await loadCloud();
         settings('Data & Backups');
     }
     catch (e) {
@@ -830,14 +848,14 @@ function editTrade(id) {
         let d = new Date(x);
         return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     };
-    modal('Edit trade', `<form><label>Account<select name="account">${accounts.map(a => `<option ${a === t.account ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>${field('Symbol', 'symbol', 'text', t.symbol, 'required')}<label>Side<select name="side"><option ${t.side === 'Buy' ? 'selected' : ''}>Buy</option><option ${t.side === 'Sell' ? 'selected' : ''}>Sell</option></select></label>${field('Take profit (TP)', 'tp', 'number', t.tp ?? '', 'min="0.00000001" step="any"')}${field('Stop loss (SL)', 'sl', 'number', t.sl ?? '', 'min="0.00000001" step="any"')}${field('Initial risk (USD)', 'risk', 'number', t.risk || '', 'min="0" step="any"')}${t.fills.map((f, i) => `<fieldset><legend>${i ? 'Exit ' + i : 'Entry'}</legend><div class="edit-grid">${field('Quantity (lots)', 'q' + i, 'number', f.qty, 'required min="0.00000001" step="any"')}${field('Price', 'p' + i, 'number', f.price, 'required min="0.00000001" step="any"')}${field('Fee', 'f' + i, 'number', f.fee, 'required min="0" step="any"')}${field('Executed at', 'a' + i, 'datetime-local', dt(f.at), 'required')}</div></fieldset>`).join('')}${pnlFields(t)}${ratingField(t)}<details class="pnl-options"><summary>Behavioural assessment (optional)</summary>${field('Timing (%)', 'behaviourTiming', 'number', t.behaviour?.timing ?? '', 'min="0" max="100" step="1"')}${field('Psychology (%)', 'behaviourPsychology', 'number', t.behaviour?.psychology ?? '', 'min="0" max="100" step="1"')}</details><details class="pnl-options"><summary>Instrument settings (optional)</summary>${field('Contract size', 'multiplier', 'number', t.multiplier, 'min="0.00000001" step="any" required')}</details>${actions('Save changes')}</form>`, async (f) => {
+    modal('Edit trade', `<form><label>Account<select name="account">${accounts.map(a => `<option ${a === t.account ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>${field('Symbol', 'symbol', 'text', t.symbol, 'required')}<label>Side<select name="side"><option ${t.side === 'Buy' ? 'selected' : ''}>Buy</option><option ${t.side === 'Sell' ? 'selected' : ''}>Sell</option></select></label>${field('Take profit (TP)', 'tp', 'number', t.tp ?? '', 'min="0.00000001" step="any"')}${field('Stop loss (SL)', 'sl', 'number', t.sl ?? '', 'min="0.00000001" step="any"')}${field('Initial risk (USD)', 'risk', 'number', t.risk || '', 'min="0" step="any"')}${t.fills.map((f, i) => `<fieldset><legend>${i ? 'Exit ' + i : 'Entry'}</legend><div class="edit-grid">${field('Quantity (lots)', 'q' + i, 'number', f.qty, 'required min="0.00000001" step="any"')}${field('Price', 'p' + i, 'number', f.price, 'required min="0.00000001" step="any"')}${field('Fee', 'f' + i, 'number', f.fee, 'required min="0" step="any"')}${field('Executed at', 'a' + i, 'datetime-local', dt(f.at), 'required')}</div></fieldset>`).join('')}${field('Strategy / setup (optional)', 'strategy', 'text', t.strategy || '', 'maxlength="120" placeholder="e.g. Breakout and retest"')}${pnlFields(t)}${ratingField(t)}<details class="pnl-options"><summary>Behavioural assessment (optional)</summary>${field('Timing (%)', 'behaviourTiming', 'number', t.behaviour?.timing ?? '', 'min="0" max="100" step="1"')}${field('Psychology (%)', 'behaviourPsychology', 'number', t.behaviour?.psychology ?? '', 'min="0" max="100" step="1"')}</details><details class="pnl-options"><summary>Instrument settings (optional)</summary>${field('Contract size', 'multiplier', 'number', t.multiplier, 'min="0.00000001" step="any" required')}</details>${actions('Save changes')}</form>`, async (f) => {
         let fills = t.fills.map((_, i) => ({
             ...t.fills[i], qty: +f['q' + i], price: +f['p' + i], fee: +f['f' + i], at: new Date(f['a' + i]).toISOString()
         }));
         if (!f.symbol.trim() || fills.slice(1).reduce((a, x) => a + x.qty, 0) > fills[0].qty + 1e-9 || fills.some((x, i) => i && x.at < fills[i - 1].at))
             throw Error('Check symbol, exit quantities and execution order.');
         const updated = {
-            account: f.account, symbol: f.symbol.trim().toUpperCase(), side: f.side, multiplier: f.symbol.trim().toUpperCase() === t.symbol || +f.multiplier !== t.multiplier ? +f.multiplier : contractSize(f.symbol), risk: +f.risk, tp: f.tp ? +f.tp : null, sl: f.sl ? +f.sl : null, fills, additionalCharges: +f.additionalCharges || 0, pnlOverride: f.pnlOverride === '' ? null : +f.pnlOverride, rating: +f.rating || 0, behaviour: { timing: f.behaviourTiming === '' ? null : Number(f.behaviourTiming), psychology: f.behaviourPsychology === '' ? null : Number(f.behaviourPsychology) }
+            account: f.account, symbol: f.symbol.trim().toUpperCase(), side: f.side, multiplier: f.symbol.trim().toUpperCase() === t.symbol || +f.multiplier !== t.multiplier ? +f.multiplier : contractSize(f.symbol), risk: +f.risk, tp: f.tp ? +f.tp : null, sl: f.sl ? +f.sl : null, fills, additionalCharges: +f.additionalCharges || 0, pnlOverride: f.pnlOverride === '' ? null : +f.pnlOverride, strategy: f.strategy.trim(), rating: +f.rating || 0, behaviour: { timing: f.behaviourTiming === '' ? null : Number(f.behaviourTiming), psychology: f.behaviourPsychology === '' ? null : Number(f.behaviourPsychology) }
         };
         await prepareRates(updated);
         if (await change(d => Object.assign(d.trades.find(x => x.id === id), updated)))
@@ -877,6 +895,9 @@ function pairLogo(symbol) {
         paths = ['country/US'];
     return `<span class="pair-logos ${paths.length === 2 ? 'dual-logo' : ''}"><span class="pair-fallback">${esc(ticker.slice(0, 2))}</span>${paths.filter(Boolean).map((p, i) => `<img class="pair-img pair-img-${i}" src="https://s3-symbol-logo.tradingview.com/${p}.svg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</span>`;
 }
+function tableSymbol(symbol) {
+    return `<span class="table-symbol">${pairLogo(symbol)}<span>${esc(String(symbol))}</span></span>`;
+}
 // CSV exports: raw numeric values, quoted text and Excel-compatible UTF-8.
 function csvCell(value) {
     if (value == null)
@@ -892,10 +913,10 @@ function exportCSV(kind) {
     let headers;
     let rows;
     if (kind === 'trades') {
-        headers = ['Trade ID', 'Account', 'Symbol', 'Side', 'Status', 'Opened (UTC)', 'Closed (UTC)', 'Duration', 'Lots', 'Remaining lots', 'Entry', 'Average exit', 'TP', 'SL', 'Fees', 'Additional Charges', 'Contract size', 'Calculated P&L', 'Initial risk', 'R', 'Notes', 'Screenshot count', 'Sample'];
+        headers = ['Trade ID', 'Account', 'Symbol', 'Side', 'Status', 'Opened (UTC)', 'Closed (UTC)', 'Duration', 'Lots', 'Remaining lots', 'Entry', 'Average exit', 'TP', 'SL', 'Fees', 'Additional Charges', 'Contract size', 'Calculated P&L', 'Initial risk', 'R', 'Strategy / setup', 'Notes', 'Screenshot count', 'Sample'];
         rows = data.trades.map(t => {
             const c = calc(t);
-            return [t.id, t.account, t.symbol, t.side === 'Buy' ? 'Long' : 'Short', c.open ? 'Open' : c.pnl > 0 ? 'Win' : c.pnl < 0 ? 'Loss' : 'Breakeven', t.fills[0].at, c.open ? null : c.closed, tradeDuration(t, c), c.q, c.remaining, c.entry, c.exit, t.tp, t.sl, t.fills.reduce((sum, f) => sum + f.fee, 0), t.additionalCharges || 0, t.multiplier, c.pnl, t.risk, !c.open && t.risk > 0 ? c.pnl / t.risk : null, t.notes, (t.screenshots || []).length, t.sample === true];
+            return [t.id, t.account, t.symbol, t.side === 'Buy' ? 'Long' : 'Short', c.open ? 'Open' : c.pnl > 0 ? 'Win' : c.pnl < 0 ? 'Loss' : 'Breakeven', t.fills[0].at, c.open ? null : c.closed, tradeDuration(t, c), c.q, c.remaining, c.entry, c.exit, t.tp, t.sl, t.fills.reduce((sum, f) => sum + f.fee, 0), t.additionalCharges || 0, t.multiplier, c.pnl, t.risk, !c.open && t.risk > 0 ? c.pnl / t.risk : null, t.strategy || '', t.notes, (t.screenshots || []).length, t.sample === true];
         });
     }
     else if (kind === 'transactions') {
@@ -1020,4 +1041,80 @@ async function removeSamples() {
         delete d.settings.sampleAccount;
     }))
         settings('Data & Backups');
+}
+
+function detailedResults() {
+    return data.trades.map(t=>({...t,...calc(t), opened:t.fills[0].at})).filter(t=>!t.open && Number.isFinite(t.pnl) && Number.isFinite(+new Date(t.closed)) && +new Date(t.closed)<=Date.now() && (!reportFrom || dateKey(t.closed)>=reportFrom) && (!reportTo || dateKey(t.closed)<=reportTo)).sort((a,b)=>new Date(a.closed)-new Date(b.closed));
+}
+const statSum=(a,key='pnl')=>key==='pnl'?sumMoney(a.map(t=>t.pnl)):roundMoney(a.reduce((sum,t)=>sum+(Number(t[key])||0),0));
+const statMean=a=>a.length?a.reduce((s,n)=>s+n,0)/a.length:null;
+const statMoney=n=>n==null?'—':money(n);
+const statRatio=n=>n==null?'—':Number.isFinite(n)?n.toFixed(2):'∞';
+const statDuration=a=>{const n=statMean(a.map(t=>(new Date(t.closed)-new Date(t.opened))/60000).filter(n=>Number.isFinite(n)&&n>=0));return n==null?'—':`${Math.floor(Math.round(n)/1440)}d ${Math.floor(Math.round(n)%1440/60)}h ${Math.round(n)%60}m`;};
+function dailyStats(c){const g=new Map();for(const t of c){const k=dateKey(t.closed);const a=g.get(k)||[];a.push(t);g.set(k,a);}return [...g].map(([day,a])=>({closed:day+'T12:00:00',pnl:statSum(a),gross:statSum(a,'gross')}));}
+function statsGrid(title,items){return `<section class="panel eq-stat-panel"><h2>${title}</h2><div class="eq-stat-grid">${items.map(([label,value,note])=>`<div class="eq-stat-cell"${note?` title="${esc(note)}"`:''}><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div></section>`;}
+function statsFilters(){return `<div class="eq-controls eq-stat-filters"><label>From <input type="date" value="${reportFrom}" onchange="reportFrom=this.value;page(current)"></label><label>To <input type="date" value="${reportTo}" onchange="reportTo=this.value;page(current)"></label><button onclick="reportFrom=dateKey(new Date(Date.now()-29*86400000));reportTo=dateKey(new Date());page(current)">Last 30 days</button><button onclick="reportFrom=reportTo='';page(current)">All time</button></div>`;}
+function reportStats(c){const w=c.filter(t=>t.pnl>0),l=c.filter(t=>t.pnl<0),d=dailyStats(c),n=c.length,aw=statMean(w.map(t=>t.pnl)),al=statMean(l.map(t=>t.pnl)),p=n?w.length/n:null, decisive=w.length+l.length, kp=decisive?w.length/decisive:null;return statsGrid('Stats',[
+['Total gain / loss',statMoney(statSum(c))],['Average daily gain / loss',statMoney(statMean(d.map(t=>t.pnl))),'Per active closing day'],['Largest gain',statMoney(w.length?Math.max(...w.map(t=>t.pnl)):null)],['Average hold time (winning trades)',statDuration(w)],['Average hold time (losing trades)',statDuration(l)],['Average hold time (all trades)',statDuration(c)],['Average winning trade',statMoney(aw)],['Average losing trade',statMoney(al)],['Kelly percentage',aw&&al&&p!=null?((kp-(1-kp)/(aw/-al))*100).toFixed(2)+'%':'—','Historical estimate excluding breakeven trades, not a recommended position size'],['Profit factor',statRatio(l.length?statSum(w)/-statSum(l):w.length?Infinity:null)],['Number of winning trades',w.length],['Number of losing trades',l.length],['Average trade gain / loss',statMoney(statMean(c.map(t=>t.pnl)))],['Number of scratch trades',n-w.length-l.length],['Largest loss',statMoney(l.length?Math.min(...l.map(t=>t.pnl)):null)],['Win rate',p==null?'—':(100*p).toFixed(1)+'%'],['Total closed trades',n],['Recorded commissions',statMoney(statSum(c,'fees'))],['Payoff ratio',statRatio(aw&&al?aw/-al:null)],['Profitable days',d.filter(t=>t.pnl>0).length],['Losing days',d.filter(t=>t.pnl<0).length]]);}
+function analyticsContent(c){const d=dailyStats(c),risk=c.filter(t=>Number(t.risk)>0),r=statMean(risk.map(t=>t.pnl/t.risk));let total=0,peak=0;const cum=[],dd=[];for(const t of c){total=sumMoney([total,t.pnl]);peak=Math.max(peak,total);cum.push(total);dd.push(total-peak);}const groups=new Map();for(const t of c){const k=t.strategy||'Unspecified';const a=groups.get(k)||[];a.push(t);groups.set(k,a);}return `${statsGrid('Execution & risk statistics', [['Closed gross P&L (calculated)',statMoney(statSum(c,'gross'))],['Average net return (R)',r==null?'—':r.toFixed(2)+'R'],['Total net return (R)',risk.length?(risk.reduce((s,t)=>s+t.pnl/t.risk,0)).toFixed(2)+'R':'—'],['Trades with recorded risk',`${risk.length} / ${c.length}`],['Maximum realised drawdown',statMoney(Math.min(0,...dd))],['Additional charges',statMoney(statSum(c,'additionalCharges'))]])}<p class="eq-stat-note">${c.some(t=>t.estimated)?'Some net results use indicative FX conversion rates. ':''}Gross P&L is calculated from recorded fills and may differ from broker overrides; net P&L includes recorded costs and manual overrides. R metrics include only trades with recorded initial risk. MAE, MFE and best exit require historical market prices, which are not stored in this journal.</p><div class="eq-analysis-charts">${[['Gross daily P&L',d.map(t=>t.gross),d,'grossdaily'],['Net daily P&L',d.map(t=>t.pnl),d,'netdaily'],['Cumulative net P&L',cum,c,'cumulative'],['Realised drawdown',dd,c,'drawdown']].map(([title,v,t,k])=>`<section class="panel"><h2>${title}</h2>${t.length?analysisChart(v,t,k):'<div class="eq-chart-empty">No closed trades in this period.</div>'}</section>`).join('')}</div><section class="panel eq-stat-panel"><h2>Strategy performance</h2><div class="scroll"><table><thead><tr><th>Strategy</th><th>Trades</th><th>Win rate</th><th>Net P&L</th><th>Average trade</th></tr></thead><tbody>${[...groups].map(([k,a])=>`<tr><td>${esc(k)}</td><td>${a.length}</td><td>${(100*a.filter(t=>t.pnl>0).length/a.length).toFixed(1)}%</td><td>${money(statSum(a))}</td><td>${money(statSum(a)/a.length)}</td></tr>`).join('')||'<tr><td colspan="5">No closed trades.</td></tr>'}</tbody></table></div></section>`;}
+
+let reportGroup = 'symbol', reportFrom = '', reportTo = '';
+function reportRows() {
+    const groups = new Map();
+    for (const t of detailedResults()) {
+        const day = dateKey(t.closed);
+        if ((reportFrom && day < reportFrom) || (reportTo && day > reportTo)) continue;
+        const key = reportGroup === 'month' ? day.slice(0,7) : reportGroup === 'weekday' ? new Date(t.closed).toLocaleDateString('en-GB',{weekday:'long'}) : t[reportGroup] || 'Unspecified';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(t);
+    }
+    return [...groups].map(([key,g]) => {const w=g.filter(t=>t.pnl>0), l=g.filter(t=>t.pnl<0), net=sumMoney(g.map(t=>t.pnl)); return [key,g.length,w.length,l.length,(100*w.length/g.length).toFixed(1),net,(net/g.length).toFixed(2),l.length?(sumMoney(w.map(t=>t.pnl))/-sumMoney(l.map(t=>t.pnl))).toFixed(2):w.length?'∞':'—'];});
+}
+function performance(m) {
+    const rows=reportRows();
+    m.innerHTML=`<div class="top"><h1>Performance</h1><button onclick="downloadReport()">Export CSV</button></div>${statsFilters()}${reportStats(detailedResults())}${analyticsContent(detailedResults())}<section class="panel eq-extra"><h2>Performance breakdown</h2><div class="eq-controls"><label>Group by <select onchange="reportGroup=this.value;page('Performance')">${[['symbol','Symbol'],['strategy','Strategy'],['account','Account'],['side','Side'],['month','Month'],['weekday','Weekday']].map(([v,n])=>`<option value="${v}" ${v===reportGroup?'selected':''}>${n}</option>`).join('')}</select></label></div><p>Realised results by closing date, including recorded commissions.</p><div class="scroll"><table><thead><tr>${['Group','Trades','Wins','Losses','Win rate','Net P&L','Expectancy','Profit factor'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td>${i===0&&reportGroup==='symbol'?tableSymbol(v):i===5||i===6?money(Number(v)):esc(String(v))+(i===4?'%':'')}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="8">No closed trades in this period.</td></tr>'}</tbody></table></div></section>`;
+    mountAnalyticsCharts(m);
+}
+function downloadReport(){const safe=v=>{let s=String(v);if(typeof v==='string'&&/^[=+\-@]/.test(s)&&!Number.isFinite(Number(s)))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const csv=[['Group','Trades','Wins','Losses','Win rate (%)','Net P&L','Expectancy','Profit factor'],...reportRows()].map(r=>r.map(safe).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='eQuantDB-report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+
+// Chart.js owns layout, scaling, rendering and tooltip hit testing.
+function analysisChart(values, trades, kind) {
+    const daily=kind.endsWith('daily');
+    const rows=trades.map((t,i)=>({label:daily?dateKey(t.closed):new Date(t.closed).toLocaleString('en-GB'),amount:values[i]}));
+    if(!daily) rows.unshift({label:'Period start',amount:0});
+    return `<div class="eq-native-chart" data-kind="${kind}" data-series="${esc(JSON.stringify(rows))}"><canvas role="img" aria-label="${kind} chart"></canvas></div>`;
+}
+// Draw only the crosshair overlay; Chart.js calculates all data coordinates.
+const performanceCrosshair = {
+    id: 'performanceCrosshair',
+    afterDatasetsDraw(chart) {
+        const active = chart.getActiveElements();
+        if (!active.length) return;
+        const {ctx, chartArea: a, scales} = chart;
+        const hit = active[0], element = hit.element;
+        const value = chart.getDatasetMeta(hit.datasetIndex).controller.getParsed(hit.index).y;
+        const x = element.x, y = scales.y.getPixelForValue(value);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || x<a.left || x>a.right || y<a.top || y>a.bottom) return;
+        const css = getComputedStyle(chart.canvas);
+        const muted = css.getPropertyValue('--muted').trim() || '#888';
+        const panel = css.getPropertyValue('--panel').trim() || '#222';
+        const dataset = chart.data.datasets[hit.datasetIndex];
+        const colour = Array.isArray(dataset.backgroundColor) ? dataset.backgroundColor[hit.index] : dataset.borderColor;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(a.left,a.top,a.width,a.height); ctx.clip();
+        ctx.strokeStyle=muted; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+        ctx.beginPath(); ctx.moveTo(x,a.top); ctx.lineTo(x,a.bottom); ctx.moveTo(a.left,y); ctx.lineTo(a.right,y); ctx.stroke();
+        ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fillStyle=colour; ctx.fill(); ctx.strokeStyle=panel; ctx.lineWidth=1.5; ctx.stroke();
+        ctx.restore();
+    }
+};
+function mountAnalyticsCharts(root){
+    for(const el of root.querySelectorAll('.eq-native-chart')){
+        if(!window.Chart){el.textContent='Chart library unavailable. Check your internet connection.';continue;}
+        const rows=JSON.parse(el.dataset.series), kind=el.dataset.kind, daily=kind.endsWith('daily');
+        const css=getComputedStyle(el), muted=css.getPropertyValue('--muted').trim(), accent=css.getPropertyValue('--accent').trim()||'#5795ff';
+        const font={family:css.fontFamily,size:11,weight:'400'};
+        const chart=new Chart(el.querySelector('canvas'),{type:daily?'bar':'line',plugins:[performanceCrosshair],data:{labels:rows.map(r=>r.label),datasets:[{data:rows.map(r=>r.amount),borderColor:kind==='drawdown'?'#ff334e':accent,backgroundColor:daily?rows.map(r=>r.amount<0?'#ff334e':'#00b879'):accent,borderWidth:daily?0:1.5,pointRadius:daily?0:rows.length<45?2:0,pointHoverRadius:4,pointHitRadius:8,tension:0,maxBarThickness:24}]},options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:8,right:10,bottom:4,left:4}},interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{titleFont:font,bodyFont:font,callbacks:{label:c=>money(c.parsed.y)}}},scales:{x:{offset:true,grid:{display:true,offset:false,color:'rgba(128,128,128,.15)',tickLength:4},ticks:{font,color:muted,maxTicksLimit:7,maxRotation:0,autoSkip:true,padding:3,callback:function(v){const label=this.getLabelForValue(v);return label==='Period start'?'Start':daily?label.slice(5):label.split(',')[0];}}},y:{beginAtZero:true,grace:'8%',grid:{color:ctx=>ctx.tick.value===0?muted:'rgba(128,128,128,.12)',tickLength:3},ticks:{font,color:muted,maxTicksLimit:7,padding:4,callback:v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2}).format(v)}}}}});
+        const observer=new MutationObserver(()=>{if(!el.isConnected){chart.destroy();observer.disconnect();}});observer.observe(root,{childList:true});
+    }
 }

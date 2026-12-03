@@ -134,11 +134,11 @@ window.addEventListener('resize', fitHeaderAmounts);
 
 (async function initLocal() {
     try {
-        try { const p = sessionStorage.getItem('equantdb-community-page'); if (['Dashboard','Trades'].includes(p)) current = p; } catch {}
+        try { const p = sessionStorage.getItem('equantdb-community-page'); if (['Dashboard','Trades','Performance'].includes(p)) current = p; } catch {}
         await loadLocal();
     } catch (e) {
         const msg = document.createElement('p');
         msg.textContent = 'Unable to open local journal: ' + e.message;
         document.body.appendChild(msg);
-    } finally { $('journal-loader').hidden = true; }
+    }
 })();
