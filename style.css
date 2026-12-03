@@ -1399,7 +1399,6 @@ dialog .account-card .account-card-actions .delete-trading-account:hover {
     color: var(--muted);
 }
 button {
-
 }
 button:disabled {
     opacity: .55;
@@ -1544,7 +1543,6 @@ dialog {
         min-height: 44px;
     }
 }
-
 /* Long trade label - Dark mode */
 .tag.long {
     background: #172b45;
@@ -1570,12 +1568,10 @@ dialog {
     background: transparent;
     border: 0;
     padding: 5px;
-
 }
 .rating-stars button.rated {
     color: #e9ae36;
 }
-
 .pnl-options {
     padding: 10px 0;
 }
@@ -1601,7 +1597,6 @@ dialog {
         -webkit-overflow-scrolling: touch;
     }
 }
-
 /* Minimal performance charts and balanced trade columns */
 .performance-plot {
     position: relative;
@@ -2168,7 +2163,6 @@ dialog {
         margin-bottom: 4px;
     }
 }
-
 .monthly-axis {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -2203,9 +2197,10 @@ dialog {
     margin-top: 5px;
 }
 @media (max-width: 500px) {
-    .monthly-axis span:nth-child(even) { visibility: hidden; }
+    .monthly-axis span:nth-child(even) {
+        visibility: hidden;
+    }
 }
-
 /* Monthly performance chart */
 .monthly-axis {
     padding-left: 1.33%;
@@ -2217,7 +2212,6 @@ dialog {
     font-size: 10px;
     font-variant-numeric: tabular-nums;
 }
-
 .distribution-plot:has(.is-active) .monthly-column:not(.is-active) {
     opacity: .45;
 }
@@ -2230,8 +2224,6 @@ dialog {
     width: 10px;
     height: 10px;
 }
-
-
 /* Dashboard detail indicators */
 .weekly-pnl {
     display: inline-flex;
@@ -2302,7 +2294,6 @@ dialog {
     font-weight: 600;
     white-space: nowrap;
 }
-
 /* Neutral monthly trade outcome palette */
 body {
     --monthly-win: #e2e2e2;
@@ -2314,7 +2305,6 @@ body.light {
     --monthly-loss: #858585;
     --monthly-flat: #c4c4c4;
 }
-
 .behaviour-radar {
     display: flex;
     flex-direction: column;
@@ -2333,7 +2323,6 @@ body.light {
     text-align: center;
     color: var(--muted);
 }
-
 .radar-overall {
     fill: var(--text, currentColor);
     paint-order: stroke fill;
@@ -2341,7 +2330,6 @@ body.light {
     stroke-width: 3px;
     stroke-linejoin: round;
 }
-
 /* Split the former performance panel into two independent dashboard cards. */
 .dashboard-split {
     display: grid;
@@ -2421,17 +2409,58 @@ body.light .holding-panel {
         grid-template-columns: 1fr;
     }
 }
-
-.expectancy-panel { position: relative; }
-.expectancy-controls { position: absolute; top: 12px; right: 16px; display: flex; gap: 5px; }
-.expectancy-panel h2 { padding-right: 68px; }
-.expectancy-controls button { font-size: 11px; padding: 3px 8px; border-radius: 5px; }
-.expectancy-controls button { color: var(--accent); border-color: var(--accent); min-width: 58px; }
-.expectancy-legend { display: flex; flex-direction: column; gap: 4px; margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
-.plot-tooltip .expectancy-legend span { display: inline-flex; align-items: center; gap: 5px; margin: 0; }
-.expectancy-legend i { width: 8px; height: 8px; border-radius: 50%; }
-.expectancy-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
-
+.expectancy-panel {
+    position: relative;
+}
+.expectancy-controls {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    display: flex;
+    gap: 5px;
+}
+.expectancy-panel h2 {
+    padding-right: 68px;
+}
+.expectancy-controls button {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 5px;
+}
+.expectancy-controls button {
+    color: var(--accent);
+    border-color: var(--accent);
+    min-width: 58px;
+}
+.expectancy-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+}
+.plot-tooltip .expectancy-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+}
+.expectancy-legend i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+.expectancy-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    pointer-events: none;
+}
 /* Match page gutters to the header at every viewport width. */
 #app {
     --journal-gutter: 28px;
@@ -2445,20 +2474,32 @@ body.light .holding-panel {
     max-width: none;
 }
 @media (max-width: 1100px) {
-    #app { --journal-gutter: 16px; }
+    #app {
+        --journal-gutter: 16px;
+    }
 }
 @media (max-width: 420px) {
-    #app { --journal-gutter: 10px; }
+    #app {
+        --journal-gutter: 10px;
+    }
 }
 @media (max-width: 350px) {
-    #app { --journal-gutter: 8px; }
+    #app {
+        --journal-gutter: 8px;
+    }
 }
-
 /* Equal-height, title-only dashboard charts. */
-.charts .performance-plot { height: 330px; }
-.expectancy-panel h2 { padding-right: 0; }
-@media (max-width: 600px) { .charts .performance-plot { height: 280px; } }
-
+.charts .performance-plot {
+    height: 330px;
+}
+.expectancy-panel h2 {
+    padding-right: 0;
+}
+@media (max-width: 600px) {
+    .charts .performance-plot {
+        height: 280px;
+    }
+}
 /* Fixed-size circular markers, independent of the chart's SVG aspect ratio. */
 .chart-point {
     position: absolute;
@@ -2470,52 +2511,114 @@ body.light .holding-panel {
     pointer-events: none;
     z-index: 1;
 }
-
 /* Matched dashboard chart dimensions and understated expectancy markers. */
-.matched-performance-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-.matched-performance-charts > .panel { min-width: 0; display: flex; flex-direction: column; }
-.matched-performance-charts .expectancy-content { min-width: 0; }
-.matched-performance-charts .performance-plot { height: 400px; width: 100%; }
-.expectancy-plot .expectancy-point { width: 4px; height: 4px; }
+.matched-performance-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+}
+.matched-performance-charts > .panel {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.matched-performance-charts .expectancy-content {
+    min-width: 0;
+}
+.matched-performance-charts .performance-plot {
+    height: 400px;
+    width: 100%;
+}
+.expectancy-plot .expectancy-point {
+    width: 4px;
+    height: 4px;
+}
 @media (max-width: 900px) {
-    .matched-performance-charts { grid-template-columns: minmax(0, 1fr); }
+    .matched-performance-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 @media (max-width: 600px) {
-    .matched-performance-charts .performance-plot { height: 340px; }
+    .matched-performance-charts .performance-plot {
+        height: 340px;
+    }
 }
-
-html[data-start-theme="light"] { background: #f5f5f5; }
-html[data-start-theme="dark"] { background: #131416; }
-
+html[data-start-theme="light"] {
+    background: #f5f5f5;
+}
+html[data-start-theme="dark"] {
+    background: #131416;
+}
 /* Ten identical tracks, with identical cell insets and aligned content. */
-.trade-table table { table-layout: fixed; width: 100%; min-width: 1500px; border-spacing: 0; }
-.trade-table col { width: 10%; }
+.trade-table table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 1500px;
+    border-spacing: 0;
+}
+.trade-table col {
+    width: 10%;
+}
 .trade-table table th:nth-child(n), .trade-table table td:nth-child(n) {
-    width: auto; padding: 13px 10px; text-align: center; vertical-align: middle;
-    white-space: normal; overflow-wrap: anywhere;
+    width: auto;
+    padding: 13px 10px;
+    text-align: center;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 .trade-table td:first-child .trade-link {
-    display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px;
-    width: 140px; max-width: 100%; margin-inline: auto; align-items: center;
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px;
+    width: 140px;
+    max-width: 100%;
+    margin-inline: auto;
+    align-items: center;
 }
-.trade-table .pair-logos { width: 30px; height: 28px; }
-.trade-table .pair-logos:not(.dual-logo) .pair-img { left: 50%; transform: translateX(-50%); }
-.trade-symbol-info { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
-.trade-account-meta { display: flex; gap: 5px; flex-wrap: wrap; line-height: 1.15; }
-.trade-account-meta .sample-tag { margin: 0; font-weight: 400; color: var(--muted); opacity: 1; }
-.trade-table .trade-commission { color: var(--muted); }
-.trade-table .trade-duration { white-space: nowrap; }
-/* Frosted glass: header and Settings only. */
+.trade-table .pair-logos {
+    width: 30px;
+    height: 28px;
+}
+.trade-table .pair-logos:not(.dual-logo) .pair-img {
+    left: 50%;
+    transform: translateX(-50%);
+}
+.trade-symbol-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-width: 0;
+}
+.trade-account-meta {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    line-height: 1.15;
+}
+.trade-account-meta .sample-tag {
+    margin: 0;
+    font-weight: 400;
+    color: var(--muted);
+    opacity: 1;
+}
+.trade-table .trade-commission {
+    color: var(--muted);
+}
+.trade-table .trade-duration {
+    white-space: nowrap;
+}
+/* Shared frosted glass surfaces. */
 body {
-    --glass-tint: rgba(24, 25, 28, .58);
-    --glass-shine: rgba(255, 255, 255, .075);
+    --glass-tint: rgba(24, 25, 28, .40);
+    --glass-shine: rgba(255, 255, 255, .055);
     --glass-edge: rgba(255, 255, 255, .15);
     --glass-control: rgba(255, 255, 255, .065);
     --glass-selected: rgba(255, 255, 255, .13);
     --glass-shadow: rgba(0, 0, 0, .24);
 }
 body.light {
-    --glass-tint: rgba(255, 255, 255, .62);
+    --glass-tint: rgba(255, 255, 255, .48);
     --glass-shine: rgba(255, 255, 255, .42);
     --glass-edge: rgba(90, 95, 105, .20);
     --glass-control: rgba(255, 255, 255, .35);
@@ -2524,118 +2627,837 @@ body.light {
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     #app > .journal-header,
-    #modal.settings-modal {
+    #modal {
         background: linear-gradient(160deg, var(--glass-shine), transparent 65%), var(--glass-tint);
-        -webkit-backdrop-filter: blur(22px) saturate(155%);
-        backdrop-filter: blur(22px) saturate(155%);
+        -webkit-backdrop-filter: blur(16px) saturate(140%);
+        backdrop-filter: blur(16px) saturate(140%);
         border-color: var(--glass-edge);
     }
     #app > .journal-header {
         box-shadow: inset 0 1px 0 var(--glass-shine), 0 4px 18px var(--glass-shadow);
     }
-    #modal.settings-modal {
+    #modal {
         box-shadow: inset 0 1px 0 var(--glass-shine), 0 18px 60px var(--glass-shadow);
     }
-    #modal.settings-modal::backdrop { background: rgba(0, 0, 0, .12); }
-    body.light #modal.settings-modal::backdrop { background: rgba(255, 255, 255, .08); }
+    #modal::backdrop {
+        background: rgba(0, 0, 0, .12);
+    }
+    body.light #modal::backdrop {
+        background: rgba(255, 255, 255, .08);
+    }
     #app > .journal-header nav,
-    #modal.settings-modal .settings-tabs,
-    #modal.settings-modal .account-card,
-    #modal.settings-modal .export-section,
-    #modal.settings-modal input:not([type="color"]),
-    #modal.settings-modal select,
-    #modal.settings-modal textarea,
-    #modal.settings-modal button:not(.primary):not(.accent-swatch) {
+    #modal .settings-tabs,
+    #modal .account-card,
+    #modal .export-section,
+    #modal input:not([type="color"]),
+    #modal select,
+    #modal textarea,
+    #modal button:not(.primary):not(.accent-swatch) {
         background: var(--glass-control);
         border-color: var(--glass-edge);
     }
     #app > .journal-header nav button.active,
-    #modal.settings-modal .settings-tabs button.primary {
+    #modal .settings-tabs button.primary {
         background: var(--glass-selected);
         box-shadow: inset 0 1px 0 var(--glass-shine), 0 1px 4px var(--glass-shadow);
     }
-    #modal.settings-modal .settings-tabs button:not(.primary) { background: transparent; }
-    #modal.settings-modal select option { background: var(--panel); color: inherit; }
+    #modal .settings-tabs button:not(.primary) {
+        background: transparent;
+    }
+    #modal select option {
+        background: var(--panel);
+        color: inherit;
+    }
 }
 @media (prefers-reduced-transparency: reduce) {
-    #app > .journal-header, #modal.settings-modal {
+    #app > .journal-header, #modal {
         background: var(--panel);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
 }
-
 /* Journal copyright footer */
-#app:not([hidden]) { display: flex; flex-direction: column; min-height: 100vh; }
-#app > main { flex: 1 0 auto; width: 100%; }
-.journal-footer { margin: 0 var(--journal-gutter, 24px); padding: 18px 12px; border-top: 1px solid var(--border); color: var(--muted); text-align: center; font-size: 12px; }
-
-/* Match the header's frosted glass finish. */
-#app > .journal-footer { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
- #app > .journal-footer { background: linear-gradient(160deg, var(--glass-shine), transparent 65%), var(--glass-tint); -webkit-backdrop-filter: blur(22px) saturate(155%); backdrop-filter: blur(22px) saturate(155%); border-color: var(--glass-edge); box-shadow: inset 0 1px 0 var(--glass-shine), 0 4px 18px var(--glass-shadow); }
+#app:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
 }
-@media (prefers-reduced-transparency: reduce) { #app > .journal-footer { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-
+#app > main {
+    flex: 1 0 auto;
+    width: 100%;
+}
+.journal-footer {
+    margin: 0 var(--journal-gutter, 24px);
+    padding: 18px 12px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    text-align: center;
+    font-size: 12px;
+}
+/* Match the header's frosted glass finish. */
+#app > .journal-footer {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #app > .journal-footer {
+        background: linear-gradient(160deg, var(--glass-shine), transparent 65%), var(--glass-tint);
+        -webkit-backdrop-filter: blur(16px) saturate(140%);
+        backdrop-filter: blur(16px) saturate(140%);
+        border-color: var(--glass-edge);
+        box-shadow: inset 0 1px 0 var(--glass-shine), 0 4px 18px var(--glass-shadow);
+    }
+}
+@media (prefers-reduced-transparency: reduce) {
+    #app > .journal-footer {
+        background: var(--panel);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
 /* Four essential navigation tabs */
-#app > .journal-header nav { border-radius: 999px; display:flex; gap:4px; }
-#app > .journal-header nav button { border-radius:999px; white-space:nowrap; padding:9px 16px; }
-@media(max-width:650px){ #app > .journal-header nav button { flex:1; min-width:0; padding:8px 3px; font-size:clamp(11px,3.3vw,14px); } }
-.eq-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.eq-controls label{display:flex;gap:8px;align-items:center}.eq-extra{margin-top:16px}.eq-extra p{margin:16px 0}.eq-advanced-calendar .day{min-height:100px}.eq-advanced-calendar .calendar-grid{min-width:560px}.eq-advanced-calendar .calendar-body{overflow-x:auto}.eq-advanced-calendar .day small{white-space:normal}
+#app > .journal-header nav {
+    border-radius: 999px;
+    display: flex;
+    gap: 4px;
+}
+#app > .journal-header nav button {
+    border-radius: 999px;
+    white-space: nowrap;
+    padding: 9px 16px;
+}
+@media(max-width:650px) {
+    #app > .journal-header nav button {
+        flex: 1;
+        min-width: 0;
+        padding: 8px 3px;
+        font-size: clamp(11px,3.3vw,14px);
+    }
+}
+.eq-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.eq-controls label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.eq-extra {
+    margin-top: 16px;
+}
+.eq-extra p {
+    margin: 16px 0;
+}
+.eq-advanced-calendar .day {
+    min-height: 100px;
+}
+.eq-advanced-calendar .calendar-grid {
+    min-width: 560px;
+}
+.eq-advanced-calendar .calendar-body {
+    overflow-x: auto;
+}
+.eq-advanced-calendar .day small {
+    white-space: normal;
+}
 /* Detailed reporting and analytics, scoped to the new pages. */
-.eq-stat-panel{margin:16px 0}.eq-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border);border-left:1px solid var(--border);border-radius:8px;overflow:hidden}.eq-stat-cell{padding:16px;min-height:88px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:9px;justify-content:center}.eq-stat-cell span{color:var(--muted);font-size:13px}.eq-stat-cell strong{font-size:17px;font-weight:550;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.eq-stat-filters{margin:12px 0}.eq-stat-note{color:var(--muted);font-size:12px;line-height:1.6}.eq-analysis-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}.eq-analysis-charts .performance-plot{height:210px}@media(max-width:700px){.eq-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eq-analysis-charts{grid-template-columns:1fr}.eq-stat-cell{padding:12px}}
-.eq-analysis-charts .eq-accurate-plot{height:260px;width:100%;min-width:0}.eq-accurate-plot svg{display:block;width:100%;height:100%;margin:0;overflow:visible}.eq-accurate-plot svg text{fill:var(--muted);font-size:10px}.eq-chart-caption{font-size:12px;color:var(--muted);margin:8px 0 0}.eq-analysis-charts>.panel{min-width:0}
-
+.eq-stat-panel {
+    margin: 16px 0;
+}
+.eq-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.eq-stat-cell {
+    padding: 16px;
+    min-height: 88px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    justify-content: center;
+}
+.eq-stat-cell span {
+    color: var(--muted);
+    font-size: 13px;
+}
+.eq-stat-cell strong {
+    font-size: 17px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.eq-stat-filters {
+    margin: 12px 0;
+}
+.eq-stat-note {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+.eq-analysis-charts {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 16px;
+    margin: 16px 0;
+}
+.eq-analysis-charts .performance-plot {
+    height: 210px;
+}
+@media(max-width:700px) {
+    .eq-stat-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+    .eq-analysis-charts {
+        grid-template-columns: 1fr;
+    }
+    .eq-stat-cell {
+        padding: 12px;
+    }
+}
+.eq-analysis-charts .eq-accurate-plot {
+    height: 260px;
+    width: 100%;
+    min-width: 0;
+}
+.eq-accurate-plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: visible;
+}
+.eq-accurate-plot svg text {
+    fill: var(--muted);
+    font-size: 10px;
+}
+.eq-chart-caption {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 8px 0 0;
+}
+.eq-analysis-charts>.panel {
+    min-width: 0;
+}
 /* Analytics: aligned cards and full-width plotting areas. */
-.eq-analysis-charts { gap: 16px; align-items: stretch; grid-auto-rows: 1fr; }
-.eq-analysis-charts > .panel { margin: 0; padding: 18px; border-radius: 16px; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-.eq-analysis-charts > .panel h2 { margin: 0 0 14px; line-height: 22px; }
-.eq-analysis-charts .eq-accurate-plot { height: clamp(260px, 25vw, 360px); margin: 0; width: 100%; flex: 0 0 auto; }
-.eq-accurate-plot svg { overflow: hidden; }
-.eq-accurate-plot svg text { font-size: 10px; font-variant-numeric: tabular-nums; }
-.eq-accurate-plot .plot-cross-x { left: 11.3333%; right: 1%; }
-.eq-accurate-plot .plot-cross-y { top: 6.3158%; bottom: 12.6316%; }
-.eq-analysis-charts .eq-chart-caption { margin: 12px 0 0; line-height: 1.5; min-height: 36px; }
-.eq-chart-empty { height: clamp(260px,25vw,360px); display: grid; place-items: center; color: var(--muted); font-size: 13px; }
-@media(max-width:700px) { .eq-analysis-charts > .panel { padding: 14px; } .eq-analysis-charts .eq-accurate-plot { height: 260px; } }
-
+.eq-analysis-charts {
+    gap: 16px;
+    align-items: stretch;
+    grid-auto-rows: 1fr;
+}
+.eq-analysis-charts > .panel {
+    margin: 0;
+    padding: 18px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+}
+.eq-analysis-charts > .panel h2 {
+    margin: 0 0 14px;
+    line-height: 22px;
+}
+.eq-analysis-charts .eq-accurate-plot {
+    height: clamp(260px, 25vw, 360px);
+    margin: 0;
+    width: 100%;
+    flex: 0 0 auto;
+}
+.eq-accurate-plot svg {
+    overflow: hidden;
+}
+.eq-accurate-plot svg text {
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+.eq-accurate-plot .plot-cross-x {
+    left: 11.3333%;
+    right: 1%;
+}
+.eq-accurate-plot .plot-cross-y {
+    top: 6.3158%;
+    bottom: 12.6316%;
+}
+.eq-analysis-charts .eq-chart-caption {
+    margin: 12px 0 0;
+    line-height: 1.5;
+    min-height: 36px;
+}
+.eq-chart-empty {
+    height: clamp(260px,25vw,360px);
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 13px;
+}
+@media(max-width:700px) {
+    .eq-analysis-charts > .panel {
+        padding: 14px;
+    }
+    .eq-analysis-charts .eq-accurate-plot {
+        height: 260px;
+    }
+}
 /* Compact native Chart.js analytics cards only. */
-.eq-analysis-charts > .panel { padding: 10px 8px 6px; }
-.eq-analysis-charts > .panel h2 { margin: 0 4px 8px; }
-.eq-native-chart { position: relative; width: 100%; height: 300px; min-width: 0; font: inherit; }
-.eq-native-chart canvas { display: block; }
-.eq-analysis-charts .eq-chart-empty { height: 300px; }
-@media(max-width:700px){ .eq-native-chart, .eq-analysis-charts .eq-chart-empty {height:260px;} }
-
+.eq-analysis-charts > .panel {
+    padding: 10px 8px 6px;
+}
+.eq-analysis-charts > .panel h2 {
+    margin: 0 4px 8px;
+}
+.eq-native-chart {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    min-width: 0;
+    font: inherit;
+}
+.eq-native-chart canvas {
+    display: block;
+}
+.eq-analysis-charts .eq-chart-empty {
+    height: 300px;
+}
+@media(max-width:700px) {
+    .eq-native-chart, .eq-analysis-charts .eq-chart-empty {
+        height: 260px;
+    }
+}
 /* Performance chart breathing room and precise pointer interaction. */
-.eq-analysis-charts > .panel { padding: 14px 12px 10px; }
-.eq-native-chart canvas { cursor: crosshair; }
-
+.eq-analysis-charts > .panel {
+    padding: 14px 12px 10px;
+}
+.eq-native-chart canvas {
+    cursor: crosshair;
+}
 /* Content-driven table sizing across journal, reports and import preview. */
-.scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+.scroll {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+}
 .scroll table, .trade-table table {
-    table-layout: auto; width: 100%; min-width: 0; border-spacing: 0;
+    table-layout: auto;
+    width: 100%;
+    min-width: 0;
+    border-spacing: 0;
     white-space: nowrap;
 }
 .scroll table th, .scroll table td,
 .trade-table table th:nth-child(n), .trade-table table td:nth-child(n) {
-    width: auto; padding: 13px 14px; text-align: center;
-    vertical-align: middle; white-space: nowrap; overflow-wrap: normal;
+    width: auto;
+    padding: 13px 14px;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow-wrap: normal;
     font-variant-numeric: tabular-nums;
 }
 .scroll table th:first-child, .scroll table td:first-child,
-.trade-table table th:first-child, .trade-table table td:first-child { text-align: left; }
-.scroll table td[colspan], .trade-table table td[colspan] { text-align: center; }
-.trade-table td:first-child .trade-link, .table-symbol {
-    display: inline-flex; align-items: center; gap: 10px;
-    width: auto; max-width: none; margin: 0; white-space: nowrap;
-    overflow-wrap: normal; text-align: left;
+.trade-table table th:first-child, .trade-table table td:first-child {
+    text-align: left;
 }
-.table-symbol { font-weight: 600; }
-.table-symbol .pair-logos, .trade-table .pair-logos { width: 30px; height: 28px; flex: none; }
-.table-symbol .pair-logos:not(.dual-logo) .pair-img { left: 50%; transform: translateX(-50%); }
-.trade-account-meta { flex-wrap: nowrap; }
+.scroll table td[colspan], .trade-table table td[colspan] {
+    text-align: center;
+}
+.trade-table td:first-child .trade-link, .table-symbol {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    text-align: left;
+}
+.table-symbol {
+    font-weight: 600;
+}
+.table-symbol .pair-logos, .trade-table .pair-logos {
+    width: 30px;
+    height: 28px;
+    flex: none;
+}
+.table-symbol .pair-logos:not(.dual-logo) .pair-img {
+    left: 50%;
+    transform: translateX(-50%);
+}
+.trade-account-meta {
+    flex-wrap: nowrap;
+}
 @media (max-width: 650px) {
     .scroll table th, .scroll table td,
-    .trade-table table th:nth-child(n), .trade-table table td:nth-child(n) { padding: 11px 12px; }
+    .trade-table table th:nth-child(n), .trade-table table td:nth-child(n) {
+        padding: 11px 12px;
+    }
+}
+/* Consistent dashboard spacing and native performance radar. */
+.metrics {
+    gap: 14px;
+    margin-bottom: 14px;
+    align-items: stretch;
+}
+.metrics > .metric {
+    min-width: 0;
+    margin: 0;
+}
+/* Solid pie uses the same responsive dimensions as the win rate ring. */
+.metric-ring.profit-factor-pie:after {
+    content: none;
+}
+/* Annual trading activity heatmap */
+.heatmap-panel {
+    margin-top: 14px;
+    min-width: 0;
+}
+.heat-heading,.heat-footer,.heat-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.heat-heading h2 {
+    margin: 0;
+}
+.heat-heading select {
+    padding: 6px 10px;
+}
+.heat-summary {
+    justify-content: flex-start;
+    gap: 12px 26px;
+    margin: 12px 0 18px;
+    color: var(--muted);
+    font-size: 12px;
+}
+.heat-summary strong {
+    font-size: 14px;
+    color: inherit;
+}
+.heat-summary strong.positive {
+    color: #22c55e;
+}
+.heat-summary strong.negative {
+    color: #ef4444;
+}
+.heat-scroll {
+    overflow-x: auto;
+    padding: 2px 0 8px;
+}
+.heat-layout {
+    display: grid;
+    grid-template-columns: 32px minmax(0,1fr);
+    gap: 6px;
+    min-width: 760px;
+    --heat-gap: 3px;
+}
+.heat-months,.heat-weeks {
+    display: grid;
+    grid-template-columns: repeat(var(--weeks),minmax(0,1fr));
+    gap: var(--heat-gap);
+}
+.heat-months span {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+.heat-week,.heat-weekdays {
+    display: grid;
+    grid-template-rows: repeat(7,minmax(0,1fr));
+    gap: var(--heat-gap);
+}
+.heat-weekdays span {
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+}
+.heat-cell,.heat-blank {
+    aspect-ratio: 1;
+    min-width: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    display: block;
+}
+.heat-cell:hover:not(:disabled),.heat-cell:focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: 1px;
+}
+.heat-cell:disabled {
+    opacity: .35;
+    cursor: default;
+}
+.heat-none {
+    background: var(--border);
+}
+.heat-flat {
+    background: #89919c;
+}
+.heat-win {
+    --heat-tone: #22c55e;
+}
+.heat-loss {
+    --heat-tone: #ef4444;
+}
+.heat-level-1 {
+    background: color-mix(in srgb,var(--heat-tone) 25%,var(--panel));
+}
+.heat-level-2 {
+    background: color-mix(in srgb,var(--heat-tone) 45%,var(--panel));
+}
+.heat-level-3 {
+    background: color-mix(in srgb,var(--heat-tone) 70%,var(--panel));
+}
+.heat-level-4 {
+    background: var(--heat-tone);
+}
+.heat-footer {
+    margin-top: 10px;
+}
+.heat-legend {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.heat-legend i {
+    display: block;
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+}
+.heat-legend small {
+    margin: 0 3px;
+    font-size: 11px;
+}
+/* Compact weekly performance sparklines within the calendar totals. */
+.calendar.calendar-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(150px, 1.55fr);
+}
+.week-total {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+    align-items: center;
+    gap: 8px;
+}
+.week-total-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.week-sparkline {
+    display: block;
+    width: 78%;
+    max-width: 82px;
+    height: 28px;
+    align-self: center;
+    justify-self: center;
+    overflow: hidden;
+}
+@media (max-width:700px) {
+    .calendar.calendar-grid {
+        min-width: 760px;
+    }
+}
+.report-toolbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 12px 0 16px;
+    flex-wrap: wrap;
+}
+.report-fields,.report-actions {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.report-fields {
+    flex: 1;
+    min-width: 0;
+}
+.report-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--muted);
+    flex: 1;
+    min-width: 110px;
+    max-width: 180px;
+    margin: 0;
+}
+.report-toolbar button,.report-toolbar select {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+    border-radius: 7px;
+    margin: 0;
+    min-width: 0;
+    color: inherit;
+}
+.report-fields button,.report-fields select {
+    width: 100%;
+    text-align: left;
+    color: inherit;
+}
+.report-fields button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.report-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+.report-actions svg {
+    flex: none;
+    color: var(--muted);
+}
+.report-checks {
+    display: grid;
+    gap: 8px;
+    max-height: 260px;
+    overflow: auto;
+}
+.report-checks label {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+.report-checks input {
+    width: auto;
+    margin: 0;
+}
+@media(max-width:650px) {
+    .report-fields {
+        flex-basis: 100%;
+    }
+    .report-fields label {
+        max-width: none;
+        min-width: 85px;
+    }
+    .report-actions {
+        flex-wrap: wrap;
+    }
+}
+/* Compact performance controls; override global chart SVG sizing. */
+.report-toolbar {
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+.report-fields {
+    flex: 1 1 420px;
+    gap: 8px;
+    align-items: flex-end;
+}
+.report-fields label {
+    flex: 1 1 120px;
+    max-width: 180px;
+    min-width: 0;
+}
+.report-actions {
+    flex: 0 0 auto;
+    gap: 8px;
+    align-items: center;
+    max-width: 100%;
+}
+.report-toolbar button,.report-toolbar select {
+    height: 36px;
+    min-height: 36px;
+    max-width: 100%;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.2;
+    padding: 0 10px;
+    border-radius: 7px;
+}
+.report-toolbar .report-actions button {
+    width: auto;
+    flex: 0 0 auto;
+    gap: 7px;
+    white-space: nowrap;
+}
+.report-icon,.report-actions svg,.report-fields svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 16px;
+    max-height: 16px;
+    flex: 0 0 16px;
+    color: var(--muted);
+    margin: 0;
+}
+.report-fields button {
+    gap: 8px;
+    white-space: nowrap;
+}
+@media(max-width:700px) {
+    .report-fields {
+        flex-basis: 100%;
+    }
+    .report-fields label {
+        max-width: none;
+        flex-basis: 90px;
+    }
+    .report-actions {
+        flex-wrap: wrap;
+    }
+    .report-toolbar .report-actions button {
+        white-space: normal;
+    }
+}
+/* Native controls retain keyboard and form behaviour. Customisable select
+   pickers use the same glass treatment on supporting browsers. */
+/* Keep the annual selector compact and pinned to the card's top-right. */
+.heat-heading {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 12px;
+}
+.heat-heading > select {
+    width: auto;
+    min-width: 84px;
+    max-width: 110px;
+    height: 34px;
+    padding: 0 10px;
+    margin: 0;
+    justify-self: end;
+    font-size: 13px;
+}
+/* Shared glass treatment for floating surfaces and supported native pickers. */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+    #app > .journal-header, #app > .journal-footer, #modal, .plot-tooltip {
+        background: linear-gradient(160deg,var(--glass-shine),transparent 65%),var(--glass-tint);
+        -webkit-backdrop-filter: blur(16px) saturate(140%);
+        backdrop-filter: blur(16px) saturate(140%);
+        border-color: var(--glass-edge);
+    }
+    #modal::backdrop {
+        background: rgba(0,0,0,.06);
+    }
+    body.light #modal::backdrop {
+        background: rgba(255,255,255,.04);
+    }
+}
+@media(prefers-reduced-transparency:reduce) {
+    #app > .journal-header,#app > .journal-footer,#modal,.plot-tooltip {
+        background: var(--panel);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+/* Standard native dropdowns across all pages and dialogs. */
+body select, body #modal select {
+    appearance: auto;
+    background: var(--panel);
+    color: inherit;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-height: 36px;
+    padding: 0 10px;
+    font: inherit;
+    cursor: pointer;
+}
+body select option, body #modal select option {
+    background: var(--panel);
+    color: inherit;
+}
+body .calendar-selectors select, body .heat-heading > select {
+    width: auto;
+}
+body select:disabled {
+    cursor: default;
+    opacity: .6;
+}
+
+/* Trades and Performance share the same native filter controls. */
+body .report-toolbar select,
+body .report-toolbar .report-fields input {
+    width: 100%;
+    height: 36px;
+    min-height: 36px;
+    min-width: 0;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.2;
+}
+.trades-toolbar .report-fields {
+    flex: 0 1 556px;
+    justify-content: flex-end;
+}
+@media (max-width: 700px) {
+    .trades-toolbar .report-fields {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+    }
+}
+
+/* Keep the performance grouping label and dropdown on one line. */
+.eq-controls .group-by-control {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: nowrap;
+    width: auto;
+    gap: 8px;
+}
+.eq-controls .group-by-control span {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.eq-controls .group-by-control select {
+    width: auto;
+    min-width: 110px;
+}
+
+.edge-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 4px;
+}
+.edge-heading strong {
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+}
+.edge-heading small {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+}
+.edge-radar canvas {
+    cursor: default;
 }

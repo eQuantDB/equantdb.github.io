@@ -117,7 +117,8 @@ async function previewSheetImport(f) {
                 });
             }
             const reported = importNumber(get('profit'));
-            if (reported !== null && t.fills.length > 1) t.importReported = reported;
+            if (reported !== null && t.fills.length > 1)
+                t.importReported = reported;
             const fingerprint = tradeFingerprint(t);
             if (seen.has(fingerprint)) {
                 duplicates++;
@@ -132,9 +133,11 @@ async function previewSheetImport(f) {
                 issues.push(`Row ${i + 2}: ${e.message}`);
         }
     });
-    for (let start = 0; start < importCandidates.length; start += 50) await Promise.all(importCandidates.slice(start, start + 50).map(prepareRates));
+    for (let start = 0; start < importCandidates.length; start += 50)
+        await Promise.all(importCandidates.slice(start, start + 50).map(prepareRates));
     for (const t of importCandidates) {
-        if (t.importReported != null && Math.abs(t.importReported - calc(t).pnl) > 0.02) mismatches++;
+        if (t.importReported != null && Math.abs(t.importReported - calc(t).pnl) > 0.02)
+            mismatches++;
         delete t.importReported;
     }
     modal('Preview import', `<p>${importCandidates.length} ready · ${duplicates} duplicates · ${skipped} invalid · ${mismatches} reported P&L differences</p><p>P&L is calculated automatically. Broker amounts can be entered as an override when editing a trade.</p>${issues.map(x => `<p>${esc(x)}</p>`).join('')}<div class="scroll"><table><thead><tr><th>Symbol</th><th>Side</th><th>Quantity</th><th>P&L</th></tr></thead><tbody>${importCandidates.slice(0, 20).map(t => `<tr><td>${tableSymbol(t.symbol)}</td><td>${t.side}</td><td>${num(t.fills[0].qty)}</td><td>${money(calc(t).pnl)}</td></tr>`).join('')}</tbody></table></div><form>${actions('Import ' + importCandidates.length + ' trades')}</form>`, async () => {

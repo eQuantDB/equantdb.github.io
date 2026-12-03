@@ -28,7 +28,8 @@ const local = () => {
 };
 const dateKey = d => {
     let x = new Date(d);
-    if (!Number.isFinite(+x)) return '';
+    if (!Number.isFinite(+x))
+        return '';
     return new Date(x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 let data;
@@ -75,29 +76,47 @@ function fxPair(symbol) { const x = tickerOf(symbol); return x.length === 6 && c
 // Indicative USD rates, used only when no execution-date rate is available.
 const indicativeUSD = { EUR: 1.08, GBP: 1.28, JPY: 1 / 150, CHF: 1.12, CAD: 0.73, AUD: 0.66, NZD: 0.60, SGD: 0.74, HKD: 1 / 7.8, NOK: 0.094, SEK: 0.095, ZAR: 0.055, MXN: 0.055, CNH: 0.138, CNY: 0.138, TRY: 0.03, PLN: 0.25, DKK: 0.145, CZK: 0.043, HUF: 0.0027, INR: 0.012, BRL: 0.18, KRW: 0.00073, THB: 0.029, ILS: 0.27, AED: 1 / 3.6725, SAR: 1 / 3.75 };
 function quoteCurrency(symbol) { const x = tickerOf(symbol); return fxPair(x)?.[1] || (/^(XAU|XAG|BTC|ETH|SOL|XRP|LTC)/.test(x) && currencies.has(x.slice(-3)) ? x.slice(-3) : /^(GER40|DE40|DAX|EU50|FRA40|FESX)/.test(x) ? 'EUR' : /^(UK100|FTSE)/.test(x) ? 'GBP' : /^(JP225|JPN225)/.test(x) ? 'JPY' : 'USD'); }
-function usdRate(t, f) { const q = quoteCurrency(t.symbol); if (q === 'USD')
-    return 1; if (fxPair(t.symbol)?.[0] === 'USD')
-    return 1 / f.price; return Number(f.usdRate) > 0 && f.rateCurrency === q && f.rateDay === f.at.slice(0, 10) ? f.usdRate : indicativeUSD[q] || 1; }
-const rateRequests = new Map();
-async function prepareRates(t) { const q = quoteCurrency(t.symbol); if (q === 'USD' || fxPair(t.symbol)?.[0] === 'USD')
-    return; await Promise.all(t.fills.slice(1).map(async (f) => { const day = f.at.slice(0, 10); if (f.rateCurrency === q && f.rateDay === day && f.usdRate > 0)
-    return; const key = day + q; if (!rateRequests.has(key))
-    rateRequests.set(key, (async () => { try {
-        const r = await fetch(`https://api.frankfurter.dev/v1/${day}?base=${q}&symbols=USD`, { signal: AbortSignal.timeout(2500) });
-        if (!r.ok)
-            return null;
-        const j = await r.json();
-        return Number(j.rates?.USD) || null;
-    }
-    catch {
-        return null;
-    } })()); const rate = await rateRequests.get(key); if (rate) {
-    f.usdRate = rate;
-    f.rateCurrency = q;
-    f.rateDay = day;
+function usdRate(t, f) {
+    const q = quoteCurrency(t.symbol);
+    if (q === 'USD')
+        return 1;
+    if (fxPair(t.symbol)?.[0] === 'USD')
+        return 1 / f.price;
+    return Number(f.usdRate) > 0 && f.rateCurrency === q && f.rateDay === f.at.slice(0, 10) ? f.usdRate : indicativeUSD[q] || 1;
 }
-else
-    rateRequests.delete(key); })); }
+const rateRequests = new Map();
+async function prepareRates(t) {
+    const q = quoteCurrency(t.symbol);
+    if (q === 'USD' || fxPair(t.symbol)?.[0] === 'USD')
+        return;
+    await Promise.all(t.fills.slice(1).map(async (f) => {
+        const day = f.at.slice(0, 10);
+        if (f.rateCurrency === q && f.rateDay === day && f.usdRate > 0)
+            return;
+        const key = day + q;
+        if (!rateRequests.has(key))
+            rateRequests.set(key, (async () => {
+                try {
+                    const r = await fetch(`https://api.frankfurter.dev/v1/${day}?base=${q}&symbols=USD`, { signal: AbortSignal.timeout(2500) });
+                    if (!r.ok)
+                        return null;
+                    const j = await r.json();
+                    return Number(j.rates?.USD) || null;
+                }
+                catch {
+                    return null;
+                }
+            })());
+        const rate = await rateRequests.get(key);
+        if (rate) {
+            f.usdRate = rate;
+            f.rateCurrency = q;
+            f.rateDay = day;
+        }
+        else
+            rateRequests.delete(key);
+    }));
+}
 function calc(t) {
     const q = t.fills[0].qty;
     const entry = t.fills[0].price;
@@ -124,7 +143,10 @@ function applyAppearance() {
     document.body.classList.toggle('light', theme === 'light');
     document.documentElement.style.colorScheme = theme;
     document.documentElement.dataset.startTheme = theme;
-    try { localStorage.setItem('equantdb-theme', theme); } catch {}
+    try {
+        localStorage.setItem('equantdb-theme', theme);
+    }
+    catch { }
     document.body.style.setProperty('--accent', accentColour(data.preferences.accent));
 }
 function page(p) {
@@ -148,7 +170,8 @@ function page(p) {
         dashboard(m);
     if (p === 'Trades')
         trades(m);
-    if (p === 'Performance') performance(m);
+    if (p === 'Performance')
+        performance(m);
     const table = m.querySelector('.trade-table');
     if (table)
         table.scrollLeft = tableScroll;
@@ -166,7 +189,8 @@ function chart(values, trades, kind) {
     const points = v.map((n, i) => [8 + i * 584 / Math.max(1, v.length - 1), range ? 176 - (n - lo) / range * 162 : 95]);
     // Horizontal control tangents keep every segment within its actual data range.
     const line = points.reduce((path, [x, y], i) => {
-        if (!i) return `M ${x} ${y}`;
+        if (!i)
+            return `M ${x} ${y}`;
         const [px, py] = points[i - 1];
         const dx = (x - px) / 3;
         return `${path} C ${px + dx} ${py}, ${x - dx} ${y}, ${x} ${y}`;
@@ -181,14 +205,19 @@ function chart(values, trades, kind) {
     const zeroMarkers = [];
     if (kind === 'cumulative') {
         points.forEach(([x, y], i) => {
-            if (v[i] === 0) zeroMarkers.push(x);
-            if (!i || v[i - 1] * v[i] >= 0) return;
+            if (v[i] === 0)
+                zeroMarkers.push(x);
+            if (!i || v[i - 1] * v[i] >= 0)
+                return;
             // The cubic uses horizontal tangents: y follows smoothstep(t).
             const target = -v[i - 1] / (v[i] - v[i - 1]);
             let a = 0, b = 1;
             for (let j = 0; j < 40; j++) {
                 const t = (a + b) / 2;
-                if (t * t * (3 - 2 * t) < target) a = t; else b = t;
+                if (t * t * (3 - 2 * t) < target)
+                    a = t;
+                else
+                    b = t;
             }
             zeroMarkers.push(points[i - 1][0] + (x - points[i - 1][0]) * (a + b) / 2);
         });
@@ -223,36 +252,47 @@ function bindPerformanceCharts(root) {
             marker.style.left = x + 'px';
             marker.style.top = y + 'px';
             marker.hidden = plot.classList.contains('distribution-plot') || p.amount === null;
-            if (p.amount === null) crossX.hidden = true;
+            if (p.amount === null)
+                crossX.hidden = true;
             plot.querySelectorAll('.monthly-column').forEach((column, j) => column.classList.toggle('is-active', j === index));
             tip.children[0].textContent = p.label;
             tip.children[1].textContent = p.value;
             const details = tip.querySelector('.monthly-tooltip-details');
-            if (details) details.textContent = (p.details || []).join('\n');
+            if (details)
+                details.textContent = (p.details || []).join('\n');
             tip.hidden = false;
             tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, x + 12)) + 'px';
             tip.style.top = Math.max(0, Math.min(h - tip.offsetHeight, y - tip.offsetHeight - 10)) + 'px';
         }
         function hide() { plot.querySelectorAll('.monthly-column.is-active').forEach(column => column.classList.remove('is-active')); tip.hidden = true; marker.hidden = true; crossX.hidden = crossY.hidden = true; }
-        function pointer(e) { const r = plot.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * 600; let lo = 0; let hi = points.length - 1; while (lo < hi) {
-            const mid = Math.floor((lo + hi) / 2);
-            if (x > (points[mid].x + points[mid + 1].x) / 2)
-                lo = mid + 1;
-            else
-                hi = mid;
-        } show(lo); }
+        function pointer(e) {
+            const r = plot.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width * 600;
+            let lo = 0;
+            let hi = points.length - 1;
+            while (lo < hi) {
+                const mid = Math.floor((lo + hi) / 2);
+                if (x > (points[mid].x + points[mid + 1].x) / 2)
+                    lo = mid + 1;
+                else
+                    hi = mid;
+            }
+            show(lo);
+        }
         plot.addEventListener('pointermove', pointer);
         plot.addEventListener('pointerdown', pointer);
         plot.addEventListener('pointerleave', hide);
         plot.addEventListener('pointercancel', hide);
         plot.addEventListener('blur', hide);
         plot.addEventListener('focus', () => show(index));
-        plot.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-            e.preventDefault();
-            show(index + (e.key === 'ArrowRight' ? 1 : -1));
-        }
-        else if (e.key === 'Escape')
-            hide(); });
+        plot.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                show(index + (e.key === 'ArrowRight' ? 1 : -1));
+            }
+            else if (e.key === 'Escape')
+                hide();
+        });
     });
 }
 const defaultDashboardQuote = '';
@@ -292,7 +332,8 @@ function weeklyPnlChange(trades, now = Date.now()) {
     const counts = [0, 0];
     for (const trade of trades) {
         const age = now - +new Date(trade.closed);
-        if (!Number.isFinite(age) || age < 0 || age >= 2 * span || !Number.isFinite(trade.pnl)) continue;
+        if (!Number.isFinite(age) || age < 0 || age >= 2 * span || !Number.isFinite(trade.pnl))
+            continue;
         const i = age < span ? 0 : 1;
         totals[i] += trade.pnl;
         counts[i]++;
@@ -300,7 +341,8 @@ function weeklyPnlChange(trades, now = Date.now()) {
     return counts.every(Boolean) ? totals[0] - totals[1] : null;
 }
 function weeklyPnlBadge(change) {
-    if (!Number.isFinite(change)) return '';
+    if (!Number.isFinite(change))
+        return '';
     const rounded = Math.round(change * 100) / 100;
     const cls = rounded > 0 ? 'positive' : rounded < 0 ? 'negative' : '';
     const arrow = rounded > 0 ? '▲' : rounded < 0 ? '▼' : '•';
@@ -316,33 +358,9 @@ function averageBreakdown(win, loss) {
 function expectancyChart(trades) {
     const rows = trades.map((trade, i) => {
         const recent = trades.slice(Math.max(0, i - 19), i + 1);
-        const wins = recent.filter(t => t.pnl > 0), losses = recent.filter(t => t.pnl < 0);
-        const sum = list => sumMoney(list.map(t => t.pnl));
-        return { trade, count: recent.length, rolling: sum(recent) / recent.length,
-            winRate: wins.length / recent.length, avgWin: wins.length ? sum(wins) / wins.length : null,
-            avgLoss: losses.length ? sum(losses) / losses.length : null };
+        return { label: new Date(trade.closed).toLocaleString('en-GB'), amount: sumMoney(recent.map(t => t.pnl)) / recent.length, pnl: trade.pnl, symbol: trade.symbol, count: recent.length };
     });
-    const scale = Math.max(1, ...rows.flatMap(r => [Math.abs(r.trade.pnl), Math.abs(r.rolling)]));
-    const y = n => 95 - n / scale * 80;
-    const width = 584 / Math.max(1, rows.length);
-    const points = rows.map((r, i) => ({ x: 8 + (i + .5) * width, y: y(r.rolling),
-        label: `Trade ${i + 1} · ${r.trade.symbol || ''} · ${new Date(r.trade.closed).toLocaleDateString('en-GB')}`,
-        value: money(r.rolling) + ' expectancy per trade', amount: r.rolling,
-        details: ['Trade P&L: ' + money(r.trade.pnl), 'Rolling sample: ' + r.count + ' trades',
-            'Win rate: ' + (r.winRate * 100).toFixed(1) + '%',
-            'Average win: ' + (r.avgWin === null ? '—' : money(r.avgWin)),
-            'Average loss: ' + (r.avgLoss === null ? '—' : money(r.avgLoss))] }));
-    const line = points.reduce((path, p, i) => {
-        if (!i) return `M ${p.x} ${p.y}`;
-        const prev = points[i - 1], dx = (p.x - prev.x) / 3;
-        return `${path} C ${prev.x + dx} ${prev.y}, ${p.x - dx} ${p.y}, ${p.x} ${p.y}`;
-    }, '');
-    const bars = rows.map((r, i) => `<rect x="${points[i].x - Math.min(width * .23, 7)}" y="${Math.min(95, y(r.trade.pnl))}" width="${Math.min(width * .46, 14)}" height="${Math.max(1, Math.abs(y(r.trade.pnl) - 95))}" fill="${r.trade.pnl > 0 ? '#00d477' : r.trade.pnl < 0 ? '#ff334e' : 'var(--muted)'}" rx="1" fill-opacity=".24"/>`).join('');
-    const dots = points.map(p => `<span class="chart-point expectancy-point" style="left:${p.x / 6}%;top:${p.y / 1.9}%"></span>`).join('');
-    return `<div class="performance-plot expectancy-plot" tabindex="0" aria-label="Rolling 20-trade expectancy chart. Use arrow keys to inspect values." data-points="${esc(JSON.stringify(points))}" style="--plot-color:var(--accent)">
-        <svg viewBox="0 0 600 190" preserveAspectRatio="none" aria-hidden="true"><line x1="8" x2="592" y1="95" y2="95" stroke="var(--border)" stroke-width="1" vector-effect="non-scaling-stroke"/>${bars}<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>${dots}
-        <span class="plot-cross-x" hidden></span><span class="plot-cross-y" hidden></span><span class="plot-marker" hidden></span>
-        <div class="plot-tooltip" role="status" hidden><span></span><strong></strong><div class="monthly-tooltip-details"></div><div class="expectancy-legend"><span><i style="background:var(--accent)"></i>Rolling 20-trade expectancy</span><span><i style="background:#00d477"></i>Winning trade</span><span><i style="background:#ff334e"></i>Losing trade</span></div></div></div>`;
+    return `<div class="eq-native-chart" data-kind="expectancy" data-series="${esc(JSON.stringify(rows))}"><canvas role="img" aria-label="Rolling 20-trade expectancy chart"></canvas></div>`;
 }
 function dashboard(m) {
     const now = new Date();
@@ -352,23 +370,79 @@ function dashboard(m) {
     let l = c.filter(t => t.pnl < 0);
     let sum = a => sumMoney(a.map(t => t.pnl));
     let net = Math.round(sum(c) * 100) / 100;
-    let cum = [];
-    let total = 0;
     const winChange = winRateChange(c);
-    c.forEach(t => {
-        total = sumMoney([total, t.pnl]);
-        cum.push(total);
-    });
-    m.innerHTML = `<div class="top"><div><h1>Dashboard</h1>${dashboardQuote()}${calculated.some(t => t.estimated) ? '<p>Some P&L values use indicative currency conversion rates. Verify against broker statements.</p>' : ''}</div></div><div class="metrics">${metricCard('Net P&L', money(net), `${c.length} closed · ${calculated.filter(t => t.open).length} open`, '', net > 0 ? 'positive' : net < 0 ? 'negative' : '', null, weeklyPnlBadge(weeklyPnlChange(c)))}${metricCard('Win Rate', c.length ? (100 * w.length / c.length).toFixed(1) + '%' : '—', `${w.length}W · ${c.length - w.length - l.length}BE · ${l.length}L`, ring(w.length, l.length, c.length - w.length - l.length), '', winChange)}${metricCard('Profit Factor', l.length ? (sum(w) / -sum(l)).toFixed(2) : w.length ? '∞' : '—', 'Profit ÷ loss', ring(sum(w), -sum(l)), '')}${metricCard('Average Win / Loss', w.length && l.length ? (sum(w) / w.length / (-sum(l) / l.length)).toFixed(2) + '×' : '—', `${w.length ? money(sum(w) / w.length) : '—'} / ${l.length ? money(sum(l) / l.length) : '—'}`, comparison(w.length ? sum(w) / w.length : 0, l.length ? -sum(l) / l.length : 0), '', null, '', averageBreakdown(w.length ? sum(w) / w.length : null, l.length ? sum(l) / l.length : null))}</div><div class="charts matched-performance-charts"><section class="panel"><h2>Cumulative Performance</h2>${chart(cum, c, "cumulative")}</section><section class="panel expectancy-panel"><h2>Trading Expectancy</h2><div class="expectancy-content">${expectancyChart(c)}</div></section></div>${renderCalendar(c)}`;
-    bindPerformanceCharts(m);
-
+    m.innerHTML = `<div class="top"><div><h1>Dashboard</h1>${dashboardQuote()}${calculated.some(t => t.estimated) ? '<p>Some P&L values use indicative currency conversion rates. Verify against broker statements.</p>' : ''}</div></div><div class="metrics">${metricCard('Net P&L', money(net), `${c.length} closed · ${calculated.filter(t => t.open).length} open`, '', net > 0 ? 'positive' : net < 0 ? 'negative' : '', null, weeklyPnlBadge(weeklyPnlChange(c)))}${metricCard('Win Rate', c.length ? (100 * w.length / c.length).toFixed(1) + '%' : '—', `${w.length}W · ${c.length - w.length - l.length}BE · ${l.length}L`, ring(w.length, l.length, c.length - w.length - l.length), '', winChange)}${metricCard('Profit Factor', l.length ? (sum(w) / -sum(l)).toFixed(2) : w.length ? '∞' : '—', 'Profit ÷ loss', profitFactorIcon(c), '')}${metricCard('Average Win / Loss', w.length && l.length ? (sum(w) / w.length / (-sum(l) / l.length)).toFixed(2) + '×' : '—', `${w.length ? money(sum(w) / w.length) : '—'} / ${l.length ? money(sum(l) / l.length) : '—'}`, comparison(w.length ? sum(w) / w.length : 0, l.length ? -sum(l) / l.length : 0), '', null, '', averageBreakdown(w.length ? sum(w) / w.length : null, l.length ? sum(l) / l.length : null))}</div>${renderCalendar(c)}${tradingHeatmap(c)}`;
+}
+let heatmapYear = null;
+function tradingHeatmap(trades) {
+    const today = new Date(), currentYear = today.getFullYear();
+    const year = heatmapYear ?? currentYear;
+    const start = new Date(year, 0, 1, 12), end = new Date(year, 11, 31, 12);
+    const todayKey = dateKey(today), daily = new Map();
+    for (const t of trades) {
+        const key = dateKey(t.closed);
+        if (!key.startsWith(year + '-'))
+            continue;
+        const a = daily.get(key) || [];
+        a.push(t);
+        daily.set(key, a);
+    }
+    const days = new Map([...daily].map(([k, a]) => [k, { count: a.length, pnl: sumMoney(a.map(t => t.pnl)) }]));
+    const values = [...days.values()], peak = Math.max(0, ...values.map(d => Math.abs(d.pnl)));
+    const first = new Date(start);
+    first.setDate(first.getDate() - first.getDay());
+    const weeks = [], months = [];
+    let cursor = new Date(first), previousMonth = -1;
+    while (cursor <= end) {
+        const cells = [];
+        const week = weeks.length;
+        for (let i = 0; i < 7; i++) {
+            const key = dateKey(cursor), valid = cursor.getFullYear() === year;
+            if (valid && cursor.getMonth() !== previousMonth) {
+                previousMonth = cursor.getMonth();
+                months.push(`<span style="grid-column:${week + 1}">${cursor.toLocaleDateString('en-GB', { month: 'short' })}</span>`);
+            }
+            const d = days.get(key), future = key > todayKey;
+            const level = d && d.pnl && peak ? Math.max(1, Math.ceil(4 * Math.abs(d.pnl) / peak)) : 0;
+            const tone = !d ? 'none' : d.pnl > 0 ? 'win' : d.pnl < 0 ? 'loss' : 'flat';
+            const label = `${cursor.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}: ${d ? money(d.pnl) + ' · ' + d.count + ' closed trade' + (d.count === 1 ? '' : 's') : 'No closed trades'}`;
+            cells.push(!valid ? '<span class="heat-blank"></span>' : `<button type="button" class="heat-cell heat-${tone} heat-level-${level}" ${future ? 'disabled' : ''} title="${esc(label)}" aria-label="${esc(label)}" onclick="selectDay('${key}')"></button>`);
+            cursor.setDate(cursor.getDate() + 1);
+        }
+        weeks.push(`<div class="heat-week">${cells.join('')}</div>`);
+    }
+    const years = [...new Set([currentYear, year, ...trades.map(t => new Date(t.closed).getFullYear())])].sort((a, b) => b - a);
+    const net = sumMoney(values.map(d => d.pnl));
+    return `<section class="panel heatmap-panel"><div class="heat-heading"><h2>Trading Activity</h2><select aria-label="Trading activity year" onchange="heatmapYear=Number(this.value);page(current)">${years.map(y => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></div><div class="heat-summary"><span><strong>${days.size}</strong> trading days</span><span><strong>${values.filter(d => d.pnl > 0).length}</strong> profitable days</span><span><strong>${values.reduce((s, d) => s + d.count, 0)}</strong> closed trades</span><span>Net P&amp;L <strong class="${net > 0 ? 'positive' : net < 0 ? 'negative' : ''}">${money(net)}</strong></span></div><div class="heat-scroll"><div class="heat-layout" style="--weeks:${weeks.length}"><div></div><div class="heat-months">${months.join('')}</div><div class="heat-weekdays">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => `<span>${i % 2 ? d : ''}</span>`).join('')}</div><div class="heat-weeks">${weeks.join('')}</div></div></div><div class="heat-footer"><small>Daily net P&amp;L · Select a day to view trades</small><div class="heat-legend"><small>Loss</small>${[4, 3, 2, 1].map(i => `<i class="heat-loss heat-level-${i}"></i>`).join('')}<i class="heat-none"></i>${[1, 2, 3, 4].map(i => `<i class="heat-win heat-level-${i}"></i>`).join('')}<small>Profit</small><i class="heat-flat"></i><small>Breakeven</small></div></div></section>`;
 }
 function closedResults() {
-    return data.trades.map(t => ({ ...calc(t), symbol: t.symbol, account: t.account, side: t.side, strategy: t.strategy || 'Unspecified' })).filter(t => !t.open && Number.isFinite(t.pnl) && Number.isFinite(+new Date(t.closed)) && +new Date(t.closed) <= Date.now()).sort((a,b) => new Date(a.closed) - new Date(b.closed));
+    return data.trades.map(t => ({ ...calc(t), symbol: t.symbol, account: t.account, side: t.side, strategy: t.strategy || 'Unspecified' })).filter(t => !t.open && Number.isFinite(t.pnl) && Number.isFinite(+new Date(t.closed)) && +new Date(t.closed) <= Date.now()).sort((a, b) => new Date(a.closed) - new Date(b.closed));
 }
 function recentTrades() {
-    const items = [...data.trades].sort((a,b) => new Date(b.fills[0].at)-new Date(a.fills[0].at)).slice(0,5);
-    return items.length ? `<div class="scroll"><table><thead><tr><th>Trade</th><th>Opened</th><th>Side</th><th>P&L</th></tr></thead><tbody>${items.map(t => { const c=calc(t); return `<tr><td>${tableSymbol(t.symbol)}</td><td>${esc(new Date(t.fills[0].at).toLocaleDateString('en-GB'))}</td><td>${t.side === 'Buy' ? 'Long' : 'Short'}</td><td>${c.open ? 'Open' : money(c.pnl)}</td></tr>`; }).join('')}</tbody></table></div><button onclick="page('Trades')">View trades</button>` : '<p>No trades yet.</p>';
+    const items = [...data.trades].sort((a, b) => new Date(b.fills[0].at) - new Date(a.fills[0].at)).slice(0, 5);
+    return items.length ? `<div class="scroll"><table><thead><tr><th>Trade</th><th>Opened</th><th>Side</th><th>P&L</th></tr></thead><tbody>${items.map(t => { const c = calc(t); return `<tr><td>${tableSymbol(t.symbol)}</td><td>${esc(new Date(t.fills[0].at).toLocaleDateString('en-GB'))}</td><td>${t.side === 'Buy' ? 'Long' : 'Short'}</td><td>${c.open ? 'Open' : money(c.pnl)}</td></tr>`; }).join('')}</tbody></table></div><button onclick="page('Trades')">View trades</button>` : '<p>No trades yet.</p>';
+}
+// Weekly realised P&L, starting at zero and using only dates in the displayed month.
+function weeklyCalendarSparkline(cells, week, net, count) {
+    if (!count)
+        return '';
+    const today = dateKey(new Date());
+    const days = cells.filter(d => d && d.key <= today);
+    let running = 0;
+    const values = [0, ...days.map(d => (running = sumMoney([running, d.pnl])))];
+    const low = Math.min(...values), high = Math.max(...values);
+    const points = values.map((v, i) => [2 + 110 * i / Math.max(1, values.length - 1), high === low ? 15 : 3 + 24 * (high - v) / (high - low)]);
+    const path = points.reduce((d, p, i) => {
+        if (!i)
+            return `M ${p[0]} ${p[1]}`;
+        const prev = points[i - 1], mid = (prev[0] + p[0]) / 2;
+        return `${d} C ${mid} ${prev[1]} ${mid} ${p[1]} ${p[0]} ${p[1]}`;
+    }, '');
+    const color = net > 0 ? '#00d477' : net < 0 ? '#ff334e' : 'var(--muted)';
+    const id = `week-pnl-fill-${week}`;
+    const last = points[points.length - 1];
+    const label = `Week ${week + 1} cumulative daily net P&L: ${money(net)}`;
+    return `<svg class="week-sparkline" viewBox="0 0 114 32" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title><defs><linearGradient id="${id}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="${color}" stop-opacity=".25"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><path d="${path} L ${last[0]} 32 L 2 32 Z" fill="url(#${id})"/><path d="${path}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 // Calendar: realised results by closing date, with opening-day activity.
 function renderCalendar(closedTrades) {
@@ -420,7 +494,7 @@ function renderCalendar(closedTrades) {
                                 ${d.closed ? `<b class="${tone(d.pnl)}">${amount(d.pnl)}</b>` : ''}
                                 ${d.count ? `<small>${d.count}t${d.closed ? ' · ' + Math.round(100 * d.wins / d.closed) + '%' : ' · open'}</small>` : ''}
                             </button>` : '<div aria-hidden="true"></div>').join('') + `
-                            <div class="week-total"><small>Week ${week + 1}</small><b class="${tone(weekNet)}">${weekCount ? amount(weekNet) : '—'}</b><small>${weekCount} closed</small></div>`;
+                            <div class="week-total"><div class="week-total-info"><small>Week ${week + 1}</small><b class="${tone(weekNet)}">${weekCount ? amount(weekNet) : '—'}</b><small>${weekCount} closed</small></div>${weeklyCalendarSparkline(cells, week, weekNet, weekCount)}</div>`;
     }).join('')}
                 </div>
             </div>
@@ -460,6 +534,14 @@ function metricCard(label, value, sub, visual = '', cls = '', change = null, ext
         </div>
     </div>`;
 }
+// Profit factor pie: share of total winning and losing P&L.
+function profitFactorIcon(trades) {
+    const profit = trades.reduce((n, t) => n + Math.max(0, t.pnl), 0);
+    const loss = trades.reduce((n, t) => n + Math.max(0, -t.pnl), 0);
+    const total = profit + loss;
+    const share = total ? 100 * profit / total : 0;
+    return `<span class="metric-ring profit-factor-pie" style="--win:${share}%;--loss:${total ? 100 : 0}%" role="img" aria-label="${total ? `Profit ${share.toFixed(1)}%, loss ${(100 - share).toFixed(1)}%` : 'No profit or loss'}" title="${total ? `Profit ${share.toFixed(1)}% · Loss ${(100 - share).toFixed(1)}%` : 'No profit or loss'}"></span>`;
+}
 function ring(win, loss, flat = 0) {
     let total = win + loss + flat;
     return `<span class="metric-ring" style="--win:${total ? 100 * win / total : 0}%;--loss:${total ? 100 * (win + loss) / total : 0}%" aria-label="Green ${total ? Math.round(100 * win / total) : 0} percent, red ${total ? Math.round(100 * loss / total) : 0} percent"></span>`;
@@ -480,7 +562,7 @@ function clearDay() {
     page('Trades');
 }
 function trades(m) {
-    m.innerHTML = `<div class="top"><div><h1>Trades</h1><p><span id="tradecount"></span></p></div><button class="primary" onclick="addTrade()">+ Add trade</button></div>${selectedDay ? `<div class="date-filter">Trading day: ${esc(selectedDay)} <button onclick="clearDay()">Clear date ×</button></div>` : ''}<div class="tabs trade-filters"><div class="trade-extremes" id="trade-extremes"></div><select id="filter" onchange="rows()"><option>All statuses</option><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select><select id="sidefilter" onchange="rows()"><option>Both sides</option><option>Long</option><option>Short</option></select><input id="symbolfilter" placeholder="Filter symbol" oninput="rows()"></div><div class="panel scroll trade-table"><table><thead><tr>${['Trade', 'Opened', 'Side', 'Status', 'Quantity', 'Entry', 'Exit', 'Duration', 'Commission', 'P&L'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>`;
+    m.innerHTML = `<div class="top"><div><h1>Trades</h1><p><span id="tradecount"></span></p></div><button class="primary" onclick="addTrade()">+ Add trade</button></div>${selectedDay ? `<div class="date-filter">Trading day: ${esc(selectedDay)} <button onclick="clearDay()">Clear date ×</button></div>` : ''}<div class="report-toolbar trades-toolbar"><div class="trade-extremes" id="trade-extremes"></div><div class="report-fields"><label>Status<select id="filter" onchange="rows()"><option>All statuses</option><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select></label><label>Side<select id="sidefilter" onchange="rows()"><option>Both sides</option><option>Long</option><option>Short</option></select></label><label>Symbol<input id="symbolfilter" placeholder="Filter symbol" oninput="rows()"></label></div></div><div class="panel scroll trade-table"><table><thead><tr>${['Trade', 'Opened', 'Side', 'Status', 'Quantity', 'Entry', 'Exit', 'Duration', 'Commission', 'P&L'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>`;
     $('filter').value = filters.status;
     $('sidefilter').value = filters.side;
     $('symbolfilter').value = filters.symbol;
@@ -770,7 +852,7 @@ function tradeDuration(t, c = calc(t)) {
 function tradeDetail(id) {
     let t = data.trades.find(t => t.id === id);
     let c = calc(t);
-    modal(esc(t.symbol) + ' · Trade details', `<div class="account-stats"><span>Side <b>${t.side === 'Buy' ? 'Long' : 'Short'}</b></span><span>Entry <b>${num(c.entry)}</b></span><span>Exit <b>${c.exit == null ? '—' : num(c.exit)}</b></span><span>Duration <b>${tradeDuration(t, c)}</b></span><span>P&L <b>${money(c.pnl)}</b></span><span>TP <b>${t.tp == null ? '—' : num(t.tp)}</b></span><span>SL <b>${t.sl == null ? '—' : num(t.sl)}</b></span></div><div class="detail-actions"><button onclick="editTrade('${id}')">Edit trade</button><button class="negative" onclick="deleteTrade('${id}')">Delete trade</button></div><form>${field('Strategy / setup (optional)', 'strategy', 'text', t.strategy || '', 'maxlength="120" placeholder="e.g. Breakout and retest"')}<label>Trade notes<textarea name="notes" placeholder="Reasoning, execution and lessons learned…">${esc(t.notes || '')}</textarea></label><label>Screenshots<input id="shots" type="file" accept="image/png,image/jpeg,image/webp" multiple></label><small>PNG, JPEG or WebP. Images are compressed before cloud storage.</small><div class="shots">${(t.screenshots || []).map((x, i) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x) ? `<figure><img src="${x}" alt="Trade screenshot ${i + 1}" onclick="previewShot('${id}',${i})"><button type="button" onclick="removeShot('${id}',${i})">Remove</button></figure>` : '').join('')}</div>${actions('Save trade details')}</form>`, async (f) => {
+    modal(esc(t.symbol) + ' · Trade details', `<div class="account-stats"><span>Side <b>${t.side === 'Buy' ? 'Long' : 'Short'}</b></span><span>Entry <b>${num(c.entry)}</b></span><span>Exit <b>${c.exit == null ? '—' : num(c.exit)}</b></span><span>Duration <b>${tradeDuration(t, c)}</b></span><span>P&L <b>${money(c.pnl)}</b></span><span>TP <b>${t.tp == null ? '—' : num(t.tp)}</b></span><span>SL <b>${t.sl == null ? '—' : num(t.sl)}</b></span></div><div class="detail-actions"><button onclick="editTrade('${id}')">Edit trade</button><button class="negative" onclick="deleteTrade('${id}')">Delete trade</button></div><form>${field('Strategy / setup (optional)', 'strategy', 'text', t.strategy || '', 'maxlength="120" placeholder="e.g. Breakout and retest"')}<label>Trade notes<textarea name="notes" placeholder="Reasoning, execution and lessons learned…">${esc(t.notes || '')}</textarea></label><label>Screenshots<input id="shots" type="file" accept="image/png,image/jpeg,image/webp" multiple></label><small>PNG, JPEG or WebP. Images are compressed before browser storage.</small><div class="shots">${(t.screenshots || []).map((x, i) => /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x) ? `<figure><img src="${x}" alt="Trade screenshot ${i + 1}" onclick="previewShot('${id}',${i})"><button type="button" onclick="removeShot('${id}',${i})">Remove</button></figure>` : '').join('')}</div>${actions('Save trade details')}</form>`, async (f) => {
         let images = await Promise.all([...$('shots').files].map(readShot));
         if (await change(d => {
             let x = d.trades.find(t => t.id === id);
@@ -831,7 +913,7 @@ async function reload() {
         return;
     try {
         busy = true;
-        await loadCloud();
+        await loadLocal();
         settings('Data & Backups');
     }
     catch (e) {
@@ -983,9 +1065,9 @@ async function addSamples() {
         const random = (min, max) => min + Math.random() * (max - min);
         const pick = values => values[Math.floor(Math.random() * values.length)];
         // Uneven activity and changing performance regimes create realistic streaks.
-        const clusters = Array.from({length: Math.max(2, Math.ceil(count / 8))}, () => Math.random());
-        const dates = Array.from({length: count}, () => Math.random() < .65
-            ? Math.max(0, Math.min(1, pick(clusters) + random(-.035, .035))) : Math.random()).sort((a,b) => a-b);
+        const clusters = Array.from({ length: Math.max(2, Math.ceil(count / 8)) }, () => Math.random());
+        const dates = Array.from({ length: count }, () => Math.random() < .65
+            ? Math.max(0, Math.min(1, pick(clusters) + random(-.035, .035))) : Math.random()).sort((a, b) => a - b);
         let winChance = random(.30, .70), regimeLeft = 0;
         for (let i = 0; i < count; i++) {
             if (regimeLeft-- <= 0) {
@@ -1006,14 +1088,14 @@ async function addSamples() {
             const duration = pick([random(2, 30), random(30, 240), random(240, 1440), random(1440, 4320)]);
             const start = new Date(Math.max(yearStart.getTime(), end.getTime() - duration * 60000));
             const fee = Number((qty * random(0, 5)).toFixed(2));
-            const fills = [{qty, price: entry, fee, at: start.toISOString()}];
+            const fills = [{ qty, price: entry, fee, at: start.toISOString() }];
             const recent = now.getTime() - end.getTime() < 3 * 86400000;
             if (!(recent && Math.random() < .25)) {
                 const roll = Math.random();
                 const r = roll < .08 ? 0 : roll < .08 + winChance * .92
                     ? (Math.random() < .35 ? reward : random(.05, reward))
                     : (Math.random() < .55 ? -1 : random(-1, -.03));
-                fills.push({qty, price: price(entry + direction * distance * r), fee, at: end.toISOString()});
+                fills.push({ qty, price: price(entry + direction * distance * r), fee, at: end.toISOString() });
             }
             d.trades.push({
                 id: uid(), sample: true, account, symbol, side, multiplier: contractSize(symbol), risk: Math.abs(entry - sl) * qty * contractSize(symbol), tp, sl, fills, rating: 1 + Math.floor(Math.random() * 5), behaviour: { timing: 45 + Math.floor(Math.random() * 56), psychology: 40 + Math.floor(Math.random() * 61) }, notes: 'Fictional sample trade for testing journal features.', screenshots: []
@@ -1042,46 +1124,122 @@ async function removeSamples() {
     }))
         settings('Data & Backups');
 }
-
 function detailedResults() {
-    return data.trades.map(t=>({...t,...calc(t), opened:t.fills[0].at})).filter(t=>!t.open && Number.isFinite(t.pnl) && Number.isFinite(+new Date(t.closed)) && +new Date(t.closed)<=Date.now() && (!reportFrom || dateKey(t.closed)>=reportFrom) && (!reportTo || dateKey(t.closed)<=reportTo)).sort((a,b)=>new Date(a.closed)-new Date(b.closed));
+    return data.trades.map(t => ({ ...t, ...calc(t), opened: t.fills[0].at })).filter(t => !t.open && Number.isFinite(t.pnl) && Number.isFinite(+new Date(t.closed)) && +new Date(t.closed) <= Date.now() && (!reportSymbol || t.symbol === reportSymbol) && (!reportStrategies.length || reportStrategies.includes(t.strategy || 'Unspecified')) && (!reportSide || t.side === reportSide) && (!reportAccount || t.account === reportAccount) && (!reportOutcome || (t.pnl > 0 ? 'Win' : t.pnl < 0 ? 'Loss' : 'Breakeven') === reportOutcome) && (!reportRating || Number(t.rating || 0) >= Number(reportRating)) && (!reportFrom || dateKey(t.closed) >= reportFrom) && (!reportTo || dateKey(t.closed) <= reportTo)).sort((a, b) => new Date(a.closed) - new Date(b.closed));
 }
-const statSum=(a,key='pnl')=>key==='pnl'?sumMoney(a.map(t=>t.pnl)):roundMoney(a.reduce((sum,t)=>sum+(Number(t[key])||0),0));
-const statMean=a=>a.length?a.reduce((s,n)=>s+n,0)/a.length:null;
-const statMoney=n=>n==null?'—':money(n);
-const statRatio=n=>n==null?'—':Number.isFinite(n)?n.toFixed(2):'∞';
-const statDuration=a=>{const n=statMean(a.map(t=>(new Date(t.closed)-new Date(t.opened))/60000).filter(n=>Number.isFinite(n)&&n>=0));return n==null?'—':`${Math.floor(Math.round(n)/1440)}d ${Math.floor(Math.round(n)%1440/60)}h ${Math.round(n)%60}m`;};
-function dailyStats(c){const g=new Map();for(const t of c){const k=dateKey(t.closed);const a=g.get(k)||[];a.push(t);g.set(k,a);}return [...g].map(([day,a])=>({closed:day+'T12:00:00',pnl:statSum(a),gross:statSum(a,'gross')}));}
-function statsGrid(title,items){return `<section class="panel eq-stat-panel"><h2>${title}</h2><div class="eq-stat-grid">${items.map(([label,value,note])=>`<div class="eq-stat-cell"${note?` title="${esc(note)}"`:''}><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div></section>`;}
-function statsFilters(){return `<div class="eq-controls eq-stat-filters"><label>From <input type="date" value="${reportFrom}" onchange="reportFrom=this.value;page(current)"></label><label>To <input type="date" value="${reportTo}" onchange="reportTo=this.value;page(current)"></label><button onclick="reportFrom=dateKey(new Date(Date.now()-29*86400000));reportTo=dateKey(new Date());page(current)">Last 30 days</button><button onclick="reportFrom=reportTo='';page(current)">All time</button></div>`;}
-function reportStats(c){const w=c.filter(t=>t.pnl>0),l=c.filter(t=>t.pnl<0),d=dailyStats(c),n=c.length,aw=statMean(w.map(t=>t.pnl)),al=statMean(l.map(t=>t.pnl)),p=n?w.length/n:null, decisive=w.length+l.length, kp=decisive?w.length/decisive:null;return statsGrid('Stats',[
-['Total gain / loss',statMoney(statSum(c))],['Average daily gain / loss',statMoney(statMean(d.map(t=>t.pnl))),'Per active closing day'],['Largest gain',statMoney(w.length?Math.max(...w.map(t=>t.pnl)):null)],['Average hold time (winning trades)',statDuration(w)],['Average hold time (losing trades)',statDuration(l)],['Average hold time (all trades)',statDuration(c)],['Average winning trade',statMoney(aw)],['Average losing trade',statMoney(al)],['Kelly percentage',aw&&al&&p!=null?((kp-(1-kp)/(aw/-al))*100).toFixed(2)+'%':'—','Historical estimate excluding breakeven trades, not a recommended position size'],['Profit factor',statRatio(l.length?statSum(w)/-statSum(l):w.length?Infinity:null)],['Number of winning trades',w.length],['Number of losing trades',l.length],['Average trade gain / loss',statMoney(statMean(c.map(t=>t.pnl)))],['Number of scratch trades',n-w.length-l.length],['Largest loss',statMoney(l.length?Math.min(...l.map(t=>t.pnl)):null)],['Win rate',p==null?'—':(100*p).toFixed(1)+'%'],['Total closed trades',n],['Recorded commissions',statMoney(statSum(c,'fees'))],['Payoff ratio',statRatio(aw&&al?aw/-al:null)],['Profitable days',d.filter(t=>t.pnl>0).length],['Losing days',d.filter(t=>t.pnl<0).length]]);}
-function analyticsContent(c){const d=dailyStats(c),risk=c.filter(t=>Number(t.risk)>0),r=statMean(risk.map(t=>t.pnl/t.risk));let total=0,peak=0;const cum=[],dd=[];for(const t of c){total=sumMoney([total,t.pnl]);peak=Math.max(peak,total);cum.push(total);dd.push(total-peak);}const groups=new Map();for(const t of c){const k=t.strategy||'Unspecified';const a=groups.get(k)||[];a.push(t);groups.set(k,a);}return `${statsGrid('Execution & risk statistics', [['Closed gross P&L (calculated)',statMoney(statSum(c,'gross'))],['Average net return (R)',r==null?'—':r.toFixed(2)+'R'],['Total net return (R)',risk.length?(risk.reduce((s,t)=>s+t.pnl/t.risk,0)).toFixed(2)+'R':'—'],['Trades with recorded risk',`${risk.length} / ${c.length}`],['Maximum realised drawdown',statMoney(Math.min(0,...dd))],['Additional charges',statMoney(statSum(c,'additionalCharges'))]])}<p class="eq-stat-note">${c.some(t=>t.estimated)?'Some net results use indicative FX conversion rates. ':''}Gross P&L is calculated from recorded fills and may differ from broker overrides; net P&L includes recorded costs and manual overrides. R metrics include only trades with recorded initial risk. MAE, MFE and best exit require historical market prices, which are not stored in this journal.</p><div class="eq-analysis-charts">${[['Gross daily P&L',d.map(t=>t.gross),d,'grossdaily'],['Net daily P&L',d.map(t=>t.pnl),d,'netdaily'],['Cumulative net P&L',cum,c,'cumulative'],['Realised drawdown',dd,c,'drawdown']].map(([title,v,t,k])=>`<section class="panel"><h2>${title}</h2>${t.length?analysisChart(v,t,k):'<div class="eq-chart-empty">No closed trades in this period.</div>'}</section>`).join('')}</div><section class="panel eq-stat-panel"><h2>Strategy performance</h2><div class="scroll"><table><thead><tr><th>Strategy</th><th>Trades</th><th>Win rate</th><th>Net P&L</th><th>Average trade</th></tr></thead><tbody>${[...groups].map(([k,a])=>`<tr><td>${esc(k)}</td><td>${a.length}</td><td>${(100*a.filter(t=>t.pnl>0).length/a.length).toFixed(1)}%</td><td>${money(statSum(a))}</td><td>${money(statSum(a)/a.length)}</td></tr>`).join('')||'<tr><td colspan="5">No closed trades.</td></tr>'}</tbody></table></div></section>`;}
+const statSum = (a, key = 'pnl') => key === 'pnl' ? sumMoney(a.map(t => t.pnl)) : roundMoney(a.reduce((sum, t) => sum + (Number(t[key]) || 0), 0));
+const statMean = a => a.length ? a.reduce((s, n) => s + n, 0) / a.length : null;
+const statMoney = n => n == null ? '—' : money(n);
+const statRatio = n => n == null ? '—' : Number.isFinite(n) ? n.toFixed(2) : '∞';
+const statDuration = a => { const n = statMean(a.map(t => (new Date(t.closed) - new Date(t.opened)) / 60000).filter(n => Number.isFinite(n) && n >= 0)); return n == null ? '—' : `${Math.floor(Math.round(n) / 1440)}d ${Math.floor(Math.round(n) % 1440 / 60)}h ${Math.round(n) % 60}m`; };
+function dailyStats(c) { const g = new Map(); for (const t of c) {
+    const k = dateKey(t.closed);
+    const a = g.get(k) || [];
+    a.push(t);
+    g.set(k, a);
+} return [...g].map(([day, a]) => ({ closed: day + 'T12:00:00', pnl: statSum(a), gross: statSum(a, 'gross') })); }
+function statsGrid(title, items) { return `<section class="panel eq-stat-panel"><h2>${title}</h2><div class="eq-stat-grid">${items.map(([label, value, note]) => `<div class="eq-stat-cell"${note ? ` title="${esc(note)}"` : ''}><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div></section>`; }
+function reportOptions(values, selected, all) { return `<option value="">${all}</option>${values.map(v => `<option value="${esc(v)}" ${v === selected ? 'selected' : ''}>${esc(v)}</option>`).join('')}`; }
+// Standard Lucide calendar, list-filter and trash-2 icon geometry (ISC).
+function reportIcon(kind) { const paths = { date: '<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>', filter: '<path d="M4 7h16M7 12h10M10 17h4"/>', clear: '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/>', chevron: '<path d="m6 9 6 6 6-6"/>' }; return `<svg class="report-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[kind]}</svg>`; }
+function statsFilters() { const symbols = [...new Set(data.trades.map(t => t.symbol))].sort(); const fmt = v => v ? new Date(v + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; const dates = reportFrom || reportTo ? `${fmt(reportFrom) || 'Any start'} – ${fmt(reportTo) || 'Today'}` : 'All time'; const advanced = [reportAccount, reportOutcome, reportRating].filter(Boolean).length; return `<div class="report-toolbar"><div class="report-fields"><label>Symbol<select onchange="reportSymbol=this.value;page(current)">${reportOptions(symbols, reportSymbol, 'All symbols')}</select></label><label>Strategy / setup<button type="button" onclick="reportStrategyDialog()">${reportStrategies.length ? reportStrategies.length + ' selected' : 'All strategies'} ${reportIcon('chevron')}</button></label><label>Side<select onchange="reportSide=this.value;page(current)"><option value="">Both sides</option><option value="Buy" ${reportSide === 'Buy' ? 'selected' : ''}>Long</option><option value="Sell" ${reportSide === 'Sell' ? 'selected' : ''}>Short</option></select></label></div><div class="report-actions"><button onclick="reportDateDialog()">${reportIcon('date')}${dates}</button><button onclick="reportAdvancedDialog()">${reportIcon('filter')}Advanced${advanced ? ' (' + advanced + ')' : ''}</button><button onclick="clearReportFilters()">${reportIcon('clear')}Clear</button></div></div>`; }
+function clearReportFilters() { reportSymbol = reportSide = reportFrom = reportTo = reportAccount = reportOutcome = reportRating = ''; reportStrategies = []; page(current); }
+function reportStrategyDialog() { const values = [...new Set(data.trades.map(t => t.strategy || 'Unspecified'))].sort(); modal('Strategy / setup', `<form><div class="report-checks">${values.map(v => `<label><input type="checkbox" name="strategy" value="${esc(v)}" ${reportStrategies.includes(v) ? 'checked' : ''}>${esc(v)}</label>`).join('') || '<p>No strategies recorded.</p>'}</div><small>No selection includes all strategies.</small>${actions('Apply')}</form>`, () => { reportStrategies = [...$('modal').querySelectorAll('[name=strategy]:checked')].map(x => x.value); dismissModal(); page(current); }); }
+function reportDateDialog() { modal('Date range', `<form>${field('From', 'from', 'date', reportFrom)}${field('To', 'to', 'date', reportTo)}<div class="report-actions"><button type="button" onclick="this.form.elements.from.value=dateKey(new Date(Date.now()-29*86400000));this.form.elements.to.value=dateKey(new Date())">Last 30 days</button><button type="button" onclick="this.form.elements.from.value=this.form.elements.to.value=''">All time</button></div>${actions('Apply')}</form>`, f => { if (f.from && f.to && f.from > f.to)
+    throw new Error('Start date must be before end date.'); reportFrom = f.from; reportTo = f.to; dismissModal(); page(current); }); }
+function reportAdvancedDialog() { modal('Advanced filters', `<form><label>Account<select name="account">${reportOptions([...new Set(data.trades.map(t => t.account))].sort(), reportAccount, 'All accounts')}</select></label><label>Outcome<select name="outcome">${reportOptions(['Win', 'Loss', 'Breakeven'], reportOutcome, 'All outcomes')}</select></label><label>Minimum trade rating<select name="rating">${reportOptions(['1', '2', '3', '4', '5'], reportRating, 'Any rating')}</select></label>${actions('Apply')}</form>`, f => { reportAccount = f.account; reportOutcome = f.outcome; reportRating = f.rating; dismissModal(); page(current); }); }
+function reportStats(c) {
+    const w = c.filter(t => t.pnl > 0), l = c.filter(t => t.pnl < 0), d = dailyStats(c), n = c.length, aw = statMean(w.map(t => t.pnl)), al = statMean(l.map(t => t.pnl)), p = n ? w.length / n : null, decisive = w.length + l.length, kp = decisive ? w.length / decisive : null;
+    return statsGrid('Stats', [
+        ['Total gain / loss', statMoney(statSum(c))], ['Average daily gain / loss', statMoney(statMean(d.map(t => t.pnl))), 'Per active closing day'], ['Largest gain', statMoney(w.length ? Math.max(...w.map(t => t.pnl)) : null)], ['Average hold time (winning trades)', statDuration(w)], ['Average hold time (losing trades)', statDuration(l)], ['Average hold time (all trades)', statDuration(c)], ['Average winning trade', statMoney(aw)], ['Average losing trade', statMoney(al)], ['Kelly percentage', aw && al && p != null ? ((kp - (1 - kp) / (aw / -al)) * 100).toFixed(2) + '%' : '—', 'Historical estimate excluding breakeven trades, not a recommended position size'], ['Profit factor', statRatio(l.length ? statSum(w) / -statSum(l) : w.length ? Infinity : null)], ['Number of winning trades', w.length], ['Number of losing trades', l.length], ['Average trade gain / loss', statMoney(statMean(c.map(t => t.pnl)))], ['Number of scratch trades', n - w.length - l.length], ['Largest loss', statMoney(l.length ? Math.min(...l.map(t => t.pnl)) : null)], ['Win rate', p == null ? '—' : (100 * p).toFixed(1) + '%'], ['Total closed trades', n], ['Recorded commissions', statMoney(statSum(c, 'fees'))], ['Payoff ratio', statRatio(aw && al ? aw / -al : null)], ['Profitable days', d.filter(t => t.pnl > 0).length], ['Losing days', d.filter(t => t.pnl < 0).length]
+    ]);
+}
+/* Edge Score v2 attribution and MIT licence
+MIT License
 
+Copyright (c) 2026 LuxAlgo Global, LLC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+function edgeScore(c) {
+    const clamp = v => Math.min(Math.max(v, 0), 1);
+    const wins = c.filter(t => t.pnl > 0), losses = c.filter(t => t.pnl < 0);
+    const gp = statSum(wins), gl = -statSum(losses), net = statSum(c);
+    const accounts = new Set(c.map(t => t.account));
+    const start = reportFrom || (c.length ? dateKey(c[0].closed) : '');
+    const initial = (data.settings.cashflows || []).filter(f => accounts.has(f.account) && dateKey(f.date) <= start).reduce((a, f) => a + (f.type === 'Deposit' ? 1 : -1) * Number(f.amount), 0) + closedResults().filter(t => accounts.has(t.account) && dateKey(t.closed) < start).reduce((a, t) => a + t.pnl, 0);
+    let peak = 0, running = 0, dd = 0, pct = null;
+    for (const t of c) {
+        running += t.pnl;
+        peak = Math.max(peak, running);
+        const drop = peak - running;
+        if (drop > dd) {
+            dd = drop;
+            pct = initial + peak > 0 ? drop / (initial + peak) : null;
+        }
+    }
+    const profits = dailyStats(c).map(t => t.pnl).filter(v => v > 0), total = profits.reduce((a, b) => a + b, 0);
+    const concentration = total > 0 ? Math.max(...profits) / total : null;
+    const values = [clamp((c.length ? wins.length / c.length : 0) / .6) * 100, clamp((gl > 0 ? gp / gl : gp > 0 ? 3 : 0) / 3) * 100, clamp((wins.length && losses.length ? (gp / wins.length) / (gl / losses.length) : 0) / 2.5) * 100, pct === null ? 50 : (1 - clamp(pct / .25)) * 100, dd > 0 ? clamp(net / dd / 3) * 100 : net > 0 ? 100 : 0, concentration === null ? 0 : concentration <= .15 ? 100 : (1 - clamp((concentration - .15) / .85)) * 100];
+    const weights = [15, 25, 20, 15, 10, 15];
+    return { values, score: c.length >= 5 ? Math.round(values.reduce((a, v, i) => a + v * weights[i], 0)) / 100 : null };
+}
+function edgeCard(c) { const e = edgeScore(c); return `<section class="panel edge-card"><div class="edge-heading"><h2>Edge Score</h2><strong title="${e.score === null ? 'Requires at least five closed trades' : 'Edge Score v2'}">${e.score === null ? '—' : e.score.toFixed(2)} <small>/ 100</small></strong></div><div class="eq-native-chart edge-radar" data-kind="edge" data-series="${esc(JSON.stringify(e.values))}"><canvas role="img" aria-label="Edge Score radar chart"></canvas></div></section>`; }
+function analyticsContent(c) { const d = dailyStats(c), risk = c.filter(t => Number(t.risk) > 0), r = statMean(risk.map(t => t.pnl / t.risk)); let total = 0, peak = 0; const cum = [], dd = []; for (const t of c) {
+    total = sumMoney([total, t.pnl]);
+    peak = Math.max(peak, total);
+    cum.push(total);
+    dd.push(total - peak);
+} const groups = new Map(); for (const t of c) {
+    const k = t.strategy || 'Unspecified';
+    const a = groups.get(k) || [];
+    a.push(t);
+    groups.set(k, a);
+} return `${statsGrid('Execution & risk statistics', [['Closed gross P&L (calculated)', statMoney(statSum(c, 'gross'))], ['Average net return (R)', r == null ? '—' : r.toFixed(2) + 'R'], ['Total net return (R)', risk.length ? (risk.reduce((s, t) => s + t.pnl / t.risk, 0)).toFixed(2) + 'R' : '—'], ['Trades with recorded risk', `${risk.length} / ${c.length}`], ['Maximum realised drawdown', statMoney(Math.min(0, ...dd))], ['Additional charges', statMoney(statSum(c, 'additionalCharges'))]])}<p class="eq-stat-note">${c.some(t => t.estimated) ? 'Some net results use indicative FX conversion rates. ' : ''}Gross P&L is calculated from recorded fills and may differ from broker overrides; net P&L includes recorded costs and manual overrides. R metrics include only trades with recorded initial risk. MAE, MFE and best exit require historical market prices, which are not stored in this journal.</p><div class="eq-analysis-charts">${[['Gross daily P&L', d.map(t => t.gross), d, 'grossdaily'], ['Net daily P&L', d.map(t => t.pnl), d, 'netdaily'], ['Cumulative Performance', cum, c, 'cumulative'], ['Realised drawdown', dd, c, 'drawdown'], ['Trading Expectancy', [], c, 'expectancy']].map(([title, v, t, k]) => `<section class="panel"><h2>${title}</h2>${t.length ? (k === 'expectancy' ? expectancyChart(t) : analysisChart(v, t, k)) : '<div class="eq-chart-empty">No closed trades in this period.</div>'}</section>`).join('')}${edgeCard(c)}</div><section class="panel eq-stat-panel"><h2>Strategy performance</h2><div class="scroll"><table><thead><tr><th>Strategy</th><th>Trades</th><th>Win rate</th><th>Net P&L</th><th>Average trade</th></tr></thead><tbody>${[...groups].map(([k, a]) => `<tr><td>${esc(k)}</td><td>${a.length}</td><td>${(100 * a.filter(t => t.pnl > 0).length / a.length).toFixed(1)}%</td><td>${money(statSum(a))}</td><td>${money(statSum(a) / a.length)}</td></tr>`).join('') || '<tr><td colspan="5">No closed trades.</td></tr>'}</tbody></table></div></section>`; }
 let reportGroup = 'symbol', reportFrom = '', reportTo = '';
+let reportSymbol = '', reportStrategies = [], reportSide = '', reportAccount = '', reportOutcome = '', reportRating = '';
 function reportRows() {
     const groups = new Map();
     for (const t of detailedResults()) {
         const day = dateKey(t.closed);
-        if ((reportFrom && day < reportFrom) || (reportTo && day > reportTo)) continue;
-        const key = reportGroup === 'month' ? day.slice(0,7) : reportGroup === 'weekday' ? new Date(t.closed).toLocaleDateString('en-GB',{weekday:'long'}) : t[reportGroup] || 'Unspecified';
-        if (!groups.has(key)) groups.set(key, []);
+        if ((reportFrom && day < reportFrom) || (reportTo && day > reportTo))
+            continue;
+        const key = reportGroup === 'month' ? day.slice(0, 7) : reportGroup === 'weekday' ? new Date(t.closed).toLocaleDateString('en-GB', { weekday: 'long' }) : t[reportGroup] || 'Unspecified';
+        if (!groups.has(key))
+            groups.set(key, []);
         groups.get(key).push(t);
     }
-    return [...groups].map(([key,g]) => {const w=g.filter(t=>t.pnl>0), l=g.filter(t=>t.pnl<0), net=sumMoney(g.map(t=>t.pnl)); return [key,g.length,w.length,l.length,(100*w.length/g.length).toFixed(1),net,(net/g.length).toFixed(2),l.length?(sumMoney(w.map(t=>t.pnl))/-sumMoney(l.map(t=>t.pnl))).toFixed(2):w.length?'∞':'—'];});
+    return [...groups].map(([key, g]) => { const w = g.filter(t => t.pnl > 0), l = g.filter(t => t.pnl < 0), net = sumMoney(g.map(t => t.pnl)); return [key, g.length, w.length, l.length, (100 * w.length / g.length).toFixed(1), net, (net / g.length).toFixed(2), l.length ? (sumMoney(w.map(t => t.pnl)) / -sumMoney(l.map(t => t.pnl))).toFixed(2) : w.length ? '∞' : '—']; });
 }
 function performance(m) {
-    const rows=reportRows();
-    m.innerHTML=`<div class="top"><h1>Performance</h1><button onclick="downloadReport()">Export CSV</button></div>${statsFilters()}${reportStats(detailedResults())}${analyticsContent(detailedResults())}<section class="panel eq-extra"><h2>Performance breakdown</h2><div class="eq-controls"><label>Group by <select onchange="reportGroup=this.value;page('Performance')">${[['symbol','Symbol'],['strategy','Strategy'],['account','Account'],['side','Side'],['month','Month'],['weekday','Weekday']].map(([v,n])=>`<option value="${v}" ${v===reportGroup?'selected':''}>${n}</option>`).join('')}</select></label></div><p>Realised results by closing date, including recorded commissions.</p><div class="scroll"><table><thead><tr>${['Group','Trades','Wins','Losses','Win rate','Net P&L','Expectancy','Profit factor'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td>${i===0&&reportGroup==='symbol'?tableSymbol(v):i===5||i===6?money(Number(v)):esc(String(v))+(i===4?'%':'')}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="8">No closed trades in this period.</td></tr>'}</tbody></table></div></section>`;
+    const rows = reportRows();
+    m.innerHTML = `<div class="top"><h1>Performance</h1><button onclick="downloadReport()">Export CSV</button></div>${statsFilters()}${reportStats(detailedResults())}${analyticsContent(detailedResults())}<section class="panel eq-extra"><h2>Performance breakdown</h2><div class="eq-controls"><label class="group-by-control"><span>Group by</span><select onchange="reportGroup=this.value;page('Performance')">${[['symbol', 'Symbol'], ['strategy', 'Strategy'], ['account', 'Account'], ['side', 'Side'], ['month', 'Month'], ['weekday', 'Weekday']].map(([v, n]) => `<option value="${v}" ${v === reportGroup ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div><p>Realised results by closing date, including recorded commissions.</p><div class="scroll"><table><thead><tr>${['Group', 'Trades', 'Wins', 'Losses', 'Win rate', 'Net P&L', 'Expectancy', 'Profit factor'].map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td>${i === 0 && reportGroup === 'symbol' ? tableSymbol(v) : i === 5 || i === 6 ? money(Number(v)) : esc(String(v)) + (i === 4 ? '%' : '')}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="8">No closed trades in this period.</td></tr>'}</tbody></table></div></section>`;
     mountAnalyticsCharts(m);
 }
-function downloadReport(){const safe=v=>{let s=String(v);if(typeof v==='string'&&/^[=+\-@]/.test(s)&&!Number.isFinite(Number(s)))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const csv=[['Group','Trades','Wins','Losses','Win rate (%)','Net P&L','Expectancy','Profit factor'],...reportRows()].map(r=>r.map(safe).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='eQuantDB-report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-
+function downloadReport() { const safe = v => { let s = String(v); if (typeof v === 'string' && /^[=+\-@]/.test(s) && !Number.isFinite(Number(s)))
+    s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }; const csv = [['Group', 'Trades', 'Wins', 'Losses', 'Win rate (%)', 'Net P&L', 'Expectancy', 'Profit factor'], ...reportRows()].map(r => r.map(safe).join(',')).join('\r\n'); const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); const a = document.createElement('a'); a.href = url; a.download = 'eQuantDB-report.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 // Chart.js owns layout, scaling, rendering and tooltip hit testing.
 function analysisChart(values, trades, kind) {
-    const daily=kind.endsWith('daily');
-    const rows=trades.map((t,i)=>({label:daily?dateKey(t.closed):new Date(t.closed).toLocaleString('en-GB'),amount:values[i]}));
-    if(!daily) rows.unshift({label:'Period start',amount:0});
+    const daily = kind.endsWith('daily');
+    const rows = trades.map((t, i) => ({ label: daily ? dateKey(t.closed) : new Date(t.closed).toLocaleString('en-GB'), amount: values[i] }));
+    if (!daily)
+        rows.unshift({ label: 'Period start', amount: 0 });
     return `<div class="eq-native-chart" data-kind="${kind}" data-series="${esc(JSON.stringify(rows))}"><canvas role="img" aria-label="${kind} chart"></canvas></div>`;
 }
 // Draw only the crosshair overlay; Chart.js calculates all data coordinates.
@@ -1089,32 +1247,68 @@ const performanceCrosshair = {
     id: 'performanceCrosshair',
     afterDatasetsDraw(chart) {
         const active = chart.getActiveElements();
-        if (!active.length) return;
-        const {ctx, chartArea: a, scales} = chart;
+        if (!active.length)
+            return;
+        const { ctx, chartArea: a, scales } = chart;
         const hit = active[0], element = hit.element;
         const value = chart.getDatasetMeta(hit.datasetIndex).controller.getParsed(hit.index).y;
         const x = element.x, y = scales.y.getPixelForValue(value);
-        if (!Number.isFinite(x) || !Number.isFinite(y) || x<a.left || x>a.right || y<a.top || y>a.bottom) return;
+        if (!Number.isFinite(x) || !Number.isFinite(y) || x < a.left || x > a.right || y < a.top || y > a.bottom)
+            return;
         const css = getComputedStyle(chart.canvas);
         const muted = css.getPropertyValue('--muted').trim() || '#888';
         const panel = css.getPropertyValue('--panel').trim() || '#222';
         const dataset = chart.data.datasets[hit.datasetIndex];
         const colour = Array.isArray(dataset.backgroundColor) ? dataset.backgroundColor[hit.index] : dataset.borderColor;
         ctx.save();
-        ctx.beginPath(); ctx.rect(a.left,a.top,a.width,a.height); ctx.clip();
-        ctx.strokeStyle=muted; ctx.lineWidth=1; ctx.setLineDash([4,4]);
-        ctx.beginPath(); ctx.moveTo(x,a.top); ctx.lineTo(x,a.bottom); ctx.moveTo(a.left,y); ctx.lineTo(a.right,y); ctx.stroke();
-        ctx.setLineDash([]); ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fillStyle=colour; ctx.fill(); ctx.strokeStyle=panel; ctx.lineWidth=1.5; ctx.stroke();
+        ctx.beginPath();
+        ctx.rect(a.left, a.top, a.width, a.height);
+        ctx.clip();
+        ctx.strokeStyle = muted;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x, a.top);
+        ctx.lineTo(x, a.bottom);
+        ctx.moveTo(a.left, y);
+        ctx.lineTo(a.right, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = colour;
+        ctx.fill();
+        ctx.strokeStyle = panel;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
         ctx.restore();
     }
 };
-function mountAnalyticsCharts(root){
-    for(const el of root.querySelectorAll('.eq-native-chart')){
-        if(!window.Chart){el.textContent='Chart library unavailable. Check your internet connection.';continue;}
-        const rows=JSON.parse(el.dataset.series), kind=el.dataset.kind, daily=kind.endsWith('daily');
-        const css=getComputedStyle(el), muted=css.getPropertyValue('--muted').trim(), accent=css.getPropertyValue('--accent').trim()||'#5795ff';
-        const font={family:css.fontFamily,size:11,weight:'400'};
-        const chart=new Chart(el.querySelector('canvas'),{type:daily?'bar':'line',plugins:[performanceCrosshair],data:{labels:rows.map(r=>r.label),datasets:[{data:rows.map(r=>r.amount),borderColor:kind==='drawdown'?'#ff334e':accent,backgroundColor:daily?rows.map(r=>r.amount<0?'#ff334e':'#00b879'):accent,borderWidth:daily?0:1.5,pointRadius:daily?0:rows.length<45?2:0,pointHoverRadius:4,pointHitRadius:8,tension:0,maxBarThickness:24}]},options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:8,right:10,bottom:4,left:4}},interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{titleFont:font,bodyFont:font,callbacks:{label:c=>money(c.parsed.y)}}},scales:{x:{offset:true,grid:{display:true,offset:false,color:'rgba(128,128,128,.15)',tickLength:4},ticks:{font,color:muted,maxTicksLimit:7,maxRotation:0,autoSkip:true,padding:3,callback:function(v){const label=this.getLabelForValue(v);return label==='Period start'?'Start':daily?label.slice(5):label.split(',')[0];}}},y:{beginAtZero:true,grace:'8%',grid:{color:ctx=>ctx.tick.value===0?muted:'rgba(128,128,128,.12)',tickLength:3},ticks:{font,color:muted,maxTicksLimit:7,padding:4,callback:v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:2}).format(v)}}}}});
-        const observer=new MutationObserver(()=>{if(!el.isConnected){chart.destroy();observer.disconnect();}});observer.observe(root,{childList:true});
+function mountAnalyticsCharts(root) {
+    for (const el of root.querySelectorAll('.eq-native-chart')) {
+        if (!window.Chart) {
+            el.textContent = 'Chart library unavailable. Check your internet connection.';
+            continue;
+        }
+        const rows = JSON.parse(el.dataset.series), kind = el.dataset.kind, daily = kind.endsWith('daily');
+        const css = getComputedStyle(el), muted = css.getPropertyValue('--muted').trim(), accent = css.getPropertyValue('--accent').trim() || '#5795ff';
+        const font = { family: css.fontFamily, size: 11, weight: '400' };
+        if (kind === 'edge') {
+            const labels = ['Win rate', 'Profit factor', 'Avg win/loss', 'Drawdown', 'Recovery', 'Consistency'];
+            const chart = new Chart(el.querySelector('canvas'), { type: 'radar', data: { labels: labels.map((v, i) => [v, String(Math.round(rows[i]))]), datasets: [{ data: rows, borderColor: accent, backgroundColor: accent.startsWith('#') && accent.length === 7 ? accent + '30' : 'rgba(128,128,128,.18)', fill: true, pointBackgroundColor: accent, pointRadius: 3, borderWidth: 1.5 }] }, options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: 12 }, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { r: { min: 0, max: 100, ticks: { display: false, stepSize: 25 }, grid: { color: 'rgba(128,128,128,.22)' }, angleLines: { color: 'rgba(128,128,128,.22)' }, pointLabels: { color: muted, font, padding: 10 } } } } });
+            const observer = new MutationObserver(() => { if (!el.isConnected) {
+                chart.destroy();
+                observer.disconnect();
+            } });
+            observer.observe(root, { childList: true });
+            continue;
+        }
+        const expectancy = kind === 'expectancy';
+        const chart = new Chart(el.querySelector('canvas'), { type: daily ? 'bar' : 'line', plugins: [performanceCrosshair], data: { labels: rows.map(r => r.label), datasets: [{ data: rows.map(r => r.amount), borderColor: kind === 'drawdown' ? '#ff334e' : accent, backgroundColor: daily ? rows.map(r => r.amount < 0 ? '#ff334e' : '#00b879') : accent, borderWidth: daily ? 0 : 1.5, pointRadius: daily ? 0 : rows.length < 45 ? 2 : 0, pointHoverRadius: 4, pointHitRadius: 8, tension: 0, maxBarThickness: 24, label: expectancy ? 'Rolling 20-trade expectancy' : undefined, order: 0 }, ...(expectancy ? [{ type: 'bar', label: 'Trade P&L', data: rows.map(r => r.pnl), backgroundColor: rows.map(r => r.pnl < 0 ? 'rgba(255,51,78,.28)' : 'rgba(0,184,121,.28)'), maxBarThickness: 14, order: 1 }] : [])] }, options: { responsive: true, maintainAspectRatio: false, animation: false, layout: { padding: { top: 8, right: 10, bottom: 4, left: 4 } }, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { titleFont: font, bodyFont: font, callbacks: { label: c => expectancy ? `${c.dataset.label}: ${money(c.parsed.y)}` : money(c.parsed.y), afterBody: items => expectancy && items.length ? [`${rows[items[0].dataIndex].symbol || ""} · Rolling sample: ${rows[items[0].dataIndex].count} trades`] : [] } } }, scales: { x: { offset: true, grid: { display: true, offset: false, color: 'rgba(128,128,128,.15)', tickLength: 4 }, ticks: { font, color: muted, maxTicksLimit: 7, maxRotation: 0, autoSkip: true, padding: 3, callback: function (v) { const label = this.getLabelForValue(v); return label === 'Period start' ? 'Start' : daily ? label.slice(5) : label.split(',')[0]; } } }, y: { beginAtZero: true, grace: '8%', grid: { color: ctx => ctx.tick.value === 0 ? muted : 'rgba(128,128,128,.12)', tickLength: 3 }, ticks: { font, color: muted, maxTicksLimit: 7, padding: 4, callback: v => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 }).format(v) } } } } });
+        const observer = new MutationObserver(() => { if (!el.isConnected) {
+            chart.destroy();
+            observer.disconnect();
+        } });
+        observer.observe(root, { childList: true });
     }
 }
