@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8"/>
         <meta content="width=device-width,initial-scale=1" name="viewport"/>
-        <link rel="icon" type="image/png" href="logo.png">
+        <link rel="icon" type="image/png" href="./logo.png?v=2">
         <title>
             eQuantDB
         </title>
@@ -12,7 +12,7 @@
                 document.documentElement.dataset.startTheme = localStorage.getItem('equantdb-theme') === 'light' ? 'light' : 'dark';
             } catch {}
         </script>
-        <link href="style.css?v=performance-20261203" rel="stylesheet"/>
+        <link href="style.css?v=startup-4" rel="stylesheet"/>
     </head>
     <body>
         <script>
@@ -22,6 +22,19 @@
                 document.documentElement.style.colorScheme = theme;
             } catch {}
         </script>
+        <div id="startup-splash" role="status" aria-label="Loading eQuantDB">
+            <div class="startup-brand" aria-hidden="true"><img class="startup-logo" src="./logo.png?v=2" alt="" width="76" height="76"/><span class="startup-word"><span style="--letter: 0">e</span><span style="--letter: 1">Q</span><span style="--letter: 2">u</span><span style="--letter: 3">a</span><span style="--letter: 4">n</span><span style="--letter: 5">t</span><span style="--letter: 6">D</span><span style="--letter: 7">B</span></span></div>
+        </div>
+        <script>
+            // Start the reveal timer independently of cloud authentication.
+            (() => {
+                const reveal = () => {
+                    document.getElementById('startup-splash')?.remove();
+                };
+                window.setTimeout(reveal, 2200);
+            })();
+        </script>
+        <noscript><style>#startup-splash { display: none; }</style></noscript>
         <div id="app" hidden>
             <header class="journal-header">
                 <div class="header-balance">
